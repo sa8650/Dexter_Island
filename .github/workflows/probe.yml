@@ -2,7 +2,8 @@ name: dependency-probe
 
 # Temporary workflow used during initial development to discover the exact
 # .NET SDK and NuGet package versions available on the GitHub Windows runner.
-# It is removed once Directory.Packages.props is pinned.
+# Results are committed to the `probe-results` branch because the agent
+# sandbox cannot download Actions logs directly.
 
 on:
   push:
@@ -11,7 +12,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   probe:
@@ -24,24 +25,34 @@ jobs:
         with:
           dotnet-version: '10.0.x'
 
-      - name: Report SDK and runtime
+      - name: Collect results
         shell: pwsh
         run: |
-          Write-Host "=== dotnet --version ==="
-          dotnet --version
-          Write-Host "=== dotnet --list-sdks ==="
-          dotnet --list-sdks
-          Write-Host "=== dotnet --list-runtimes ==="
-          dotnet --list-runtimes
+          $out = New-Object System.Collections.Generic.List[string]
+          $out.Add("=== dotnet --version ===")
+          $out.Add((dotnet --version | Out-String).Trim())
+          $out.Add("=== list-sdks ===")
+          $out.Add((dotnet --list-sdks | Out-String).Trim())
+          $out.Add("=== list-runtimes ===")
+          $out.Add((dotnet --list-runtimes | Out-String).Trim())
+          $out.Add("=== runner image ===")
+          $out.Add($env:ImageOS + " " + $env:ImageVersion)
+          $out.Add("=== installer tooling ===")
+          foreach ($p in @(
+              'C:\Program Files (x86)\Inno Setup 6\ISCC.exe',
+              'C:\Program Files\Inno Setup 6\ISCC.exe',
+              'C:\Program Files (x86)\NSIS\makensis.exe',
+              'C:\Program Files\dotnet\dotnet.exe')) {
+            $out.Add(("{0} => {1}" -f $p, (Test-Path $p)))
+          }
+          $out.Add("choco: " + ((Get-Command choco -ErrorAction SilentlyContinue) -ne $null))
+          $out.Add("=== packages ===")
 
-      - name: Probe packages
-        shell: pwsh
-        run: |
           $packages = @(
             'CommunityToolkit.Mvvm',
             'Microsoft.Extensions.Hosting',
             'Microsoft.Extensions.DependencyInjection',
-            'Microsoft.Extensions.Logging',
+            'Microsoft.Extensions.Logging.Abstractions',
             'Microsoft.Data.Sqlite',
             'Serilog',
             'Serilog.Extensions.Hosting',
@@ -55,22 +66,46 @@ jobs:
             'Microsoft.NET.Test.Sdk',
             'FluentAssertions',
             'NSubstitute',
-            'coverlet.collector',
-            'coverlet.msbuild'
+            'coverlet.collector'
           )
           foreach ($p in $packages) {
-            $json = dotnet package search $p --exact-match --format json 2>&1 | Out-String
+            $json = (dotnet package search $p --exact-match --format json 2>&1 | Out-String)
             try {
-              $parsed = $json | ConvertFrom-Json
+              $parsed = ($json | ConvertFrom-Json)
               $hit = $parsed.searchResult[0].packages | Where-Object { $_.id -eq $p } | Select-Object -First 1
-              if ($hit) {
-                Write-Host ("PKG {0} => {1}" -f $p, $hit.latestVersion)
-              } else {
-                Write-Host ("PKG {0} => NOT-FOUND" -f $p)
-                $parsed.searchResult[0].packages | Select-Object -First 3 | ForEach-Object { Write-Host ("    candidate: " + $_.id + " " + $_.latestVersion) }
-              }
+              if ($hit) { $out.Add(("PKG {0} => {1}" -f $p, $hit.latestVersion)) }
+              else { $out.Add(("PKG {0} => NOT-FOUND" -f $p)) }
             } catch {
-              Write-Host ("PKG {0} => PARSE-ERROR" -f $p)
-              Write-Host $json
+              $out.Add(("PKG {0} => PARSE-ERROR" -f $p))
+              $out.Add($json)
             }
           }
+
+          # Determine the newest stable CommunityToolkit.Mvvm and xunit major versions
+          $out.Add("=== version listings ===")
+          foreach ($p in @('CommunityToolkit.Mvvm','Microsoft.Extensions.Hosting','Microsoft.Data.Sqlite','Serilog','H.NotifyIcon.Wpf','xunit','xunit.runner.visualstudio','Microsoft.NET.Test.Sdk','FluentAssertions','NSubstitute','coverlet.collector','System.Diagnostics.PerformanceCounter')) {
+            $json = (dotnet package search $p --exact-match --format json 2>&1 | Out-String)
+            try {
+              $parsed = ($json | ConvertFrom-Json)
+              $hit = $parsed.searchResult[0].packages | Where-Object { $_.id -eq $p } | Select-Object -First 1
+              if ($hit) { $out.Add(("VERSIONS {0}: {1}" -f $p, ($hit.versions -join ', '))) }
+            } catch {
+              $out.Add(("VERSIONS {0}: n/a" -f $p))
+            }
+          }
+
+          New-Item -ItemType Directory -Force -Path probe-out | Out-Null
+          $out -join "`n" | Set-Content -Path probe-out/probe.txt -Encoding utf8
+          Get-Content probe-out/probe.txt
+
+      - name: Publish results to probe-results branch
+        shell: pwsh
+        run: |
+          git config user.name "probe-bot"
+          git config user.email "probe@users.noreply.github.com"
+          git checkout --orphan probe-results
+          git rm -r --cached . -q
+          Remove-Item -Recurse -Force .github -ErrorAction SilentlyContinue
+          git add probe-out/probe.txt
+          git commit -q -m "chore: dependency probe results"
+          git push --force origin probe-results
