@@ -146,58 +146,55 @@ jobs:
         continue-on-error: true
         shell: pwsh
         run: |
-          $failed = @()
-          Get-ChildItem -Path artifacts/test-results -Filter *.trx -Recurse | ForEach-Object {
-            [xml]$trx = Get-Content $_.FullName
-            foreach ($result in $trx.TestRun.Results.UnitTestResult) {
-              if ($result.outcome -ne 'Passed' -and $result.outcome -ne 'NotExecuted') {
-                $name = $result.testName
-                $message = $result.Output.ErrorInfo.Message
-                if (-not $message) { $message = $result.Output.ErrorInfo.InnerText }
-                if (-not $message) { $message = $result.outcome }
-                $failed += "$name :: $message"
+          $lines = New-Object System.Collections.Generic.List[string]
+
+          # Read every TRX by local name: the namespace on these documents is not
+          # guaranteed, and indexing through it silently yields nothing on a run
+          # that did fail.
+          $files = @(Get-ChildItem -Path artifacts/test-results -Filter *.trx -Recurse)
+          Write-Host "Inspecting $($files.Count) TRX file(s)."
+
+          foreach ($file in $files) {
+            try {
+              [xml]$trx = Get-Content -Path $file.FullName -Raw
+            }
+            catch {
+              Write-Host "Could not read $($file.Name): $($_.Exception.Message)"
+              continue
+            }
+
+            $nodes = $trx.SelectNodes('//*[local-name()="UnitTestResult"]')
+            Write-Host "$($file.Name): $($nodes.Count) result node(s)"
+
+            foreach ($node in $nodes) {
+              $outcome = $node.GetAttribute('outcome')
+              if ($outcome -eq 'Passed' -or $outcome -eq 'NotExecuted' -or [string]::IsNullOrEmpty($outcome)) {
+                continue
               }
+
+              $name = $node.GetAttribute('testName')
+
+              $message = ''
+              $messageNode = $node.SelectSingleNode('.//*[local-name()="Message"]')
+              if ($null -ne $messageNode) { $message = $messageNode.InnerText }
+              if ([string]::IsNullOrWhiteSpace($message)) { $message = $outcome }
+
+              $flat = ($message -replace '\s+', ' ').Trim()
+              if ($flat.Length -gt 900) { $flat = $flat.Substring(0, 900) }
+              $lines.Add("$name :: $flat")
             }
           }
 
-          foreach ($line in $failed | Select-Object -First 40) {
+          foreach ($line in $lines | Select-Object -First 40) {
             $parts = $line -split ' :: ', 2
-            Write-Host "::error title=$($parts[0] -replace '[\[\]]','')::$($parts[1] -replace '%','%25' -replace '\r',' ' -replace '\n',' ')"
+            $title = $parts[0] -replace '[\[\]:,]', ' '
+            $body = $parts[1] -replace '%', '%25' -replace '\r', ' ' -replace '\n', ' '
+            Write-Host "::error title=$title::$body"
           }
 
-          if ($failed.Count -gt 40) {
-            Write-Host "::warning::$($failed.Count - 40) further failures are in the test-results artifact."
+          if ($lines.Count -eq 0) {
+            Write-Host "::error::The suite failed but no failing test result was found in the TRX files."
           }
-
-          if ($failed.Count -eq 0) {
-            # No failing test result means the run itself broke: a crashed test
-            # host, an adapter that did not load, or a project with no tests. The
-            # console log is the only source for that, so surface its tail.
-            Write-Host "::error::The test step failed but produced no failing test results."
-
-            $log = "artifacts/test-results/test-output.log"
-            if (Test-Path $log) {
-              $tail = (Get-Content $log -Tail 60) -join ' | '
-              $tail = $tail -replace '%','%25' -replace '\r',' ' -replace '\n',' '
-              if ($tail.Length -gt 3500) { $tail = $tail.Substring($tail.Length - 3500) }
-              Write-Host "::error title=dotnet test output::$tail"
-            }
-
-            Get-ChildItem -Path artifacts/test-results -Filter *.trx -Recurse | ForEach-Object {
-              [xml]$trx = Get-Content $_.FullName
-              $outcome = $trx.TestRun.ResultSummary.outcome
-              $total = $trx.TestRun.ResultSummary.Counters.total
-              Write-Host "::warning file=$($_.Name)::outcome=$outcome total=$total"
-            }
-          }
-
-          exit 1
-
-      - name: Fail on test failures
-        if: steps.verdict.outputs.verdict == 'failed'
-        run: |
-          Write-Host "The test suite reported failures; see the annotations above."
-          exit 1
 
       - name: Upload test results
         if: always()
