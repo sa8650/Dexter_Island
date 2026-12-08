@@ -89,6 +89,8 @@ jobs:
         run: dotnet build DesktopControlCenter.sln --configuration $env:CONFIGURATION --no-restore --warnaserror
 
       - name: Test
+        id: test
+        continue-on-error: true
         run: >
           dotnet test DesktopControlCenter.sln
           --configuration $env:CONFIGURATION
@@ -97,6 +99,48 @@ jobs:
           --results-directory artifacts/test-results
           --collect "XPlat Code Coverage"
           -- DataCollectionRunSettings.DataCollectors.DataCollector.Configuration.Format=cobertura
+
+      # A failed test run must be readable from the pull request itself, not only
+      # from a log file. The TRX is parsed into annotations so the failing test
+      # name and the assertion message appear on the check run.
+      - name: Report failing tests
+        if: steps.test.outcome == 'failure'
+        shell: pwsh
+        run: |
+          $failed = @()
+          Get-ChildItem -Path artifacts/test-results -Filter *.trx -Recurse | ForEach-Object {
+            [xml]$trx = Get-Content $_.FullName
+            foreach ($result in $trx.TestRun.Results.UnitTestResult) {
+              if ($result.outcome -ne 'Passed' -and $result.outcome -ne 'NotExecuted') {
+                $name = $result.testName
+                $message = $result.Output.ErrorInfo.Message
+                if (-not $message) { $message = $result.Output.ErrorInfo.InnerText }
+                if (-not $message) { $message = $result.outcome }
+                $failed += "$name :: $message"
+              }
+            }
+          }
+
+          foreach ($line in $failed | Select-Object -First 40) {
+            $parts = $line -split ' :: ', 2
+            Write-Host "::error title=$($parts[0] -replace '[\[\]]','')::$($parts[1] -replace '%','%25' -replace '\r',' ' -replace '\n',' ')"
+          }
+
+          if ($failed.Count -gt 40) {
+            Write-Host "::warning::$($failed.Count - 40) further failures are in the test-results artifact."
+          }
+
+          if ($failed.Count -eq 0) {
+            Write-Host "::error::The test step failed but produced no failing test results."
+          }
+
+          exit 1
+
+      - name: Fail on test failures
+        if: steps.test.outcome == 'failure'
+        run: |
+          Write-Host "The test suite reported failures; see the annotations above."
+          exit 1
 
       - name: Upload test results
         if: always()
