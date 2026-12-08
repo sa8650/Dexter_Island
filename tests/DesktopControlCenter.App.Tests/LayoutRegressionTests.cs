@@ -94,7 +94,8 @@ public sealed partial class LayoutRegressionTests
         string xaml = File.ReadAllText(Path.Combine(AppRoot, "Views", "LauncherView.xaml"));
         XDocument document = XDocument.Parse(xaml);
 
-        XElement rowTemplate = document.Descendants(ClearXaml + "DataTemplate")
+        XElement rowTemplate = document.Descendants()
+            .Where(e => e.Name.LocalName == "DataTemplate")
             .First(t => ((string?)t.Attribute(ClearXaml + "Key")) == "LauncherRow");
 
         int[] columns = [.. rowTemplate.Descendants()
@@ -114,7 +115,8 @@ public sealed partial class LayoutRegressionTests
         string xaml = File.ReadAllText(Path.Combine(AppRoot, "Views", "LauncherView.xaml"));
         XDocument document = XDocument.Parse(xaml);
 
-        XElement rowTemplate = document.Descendants(ClearXaml + "DataTemplate")
+        XElement rowTemplate = document.Descendants()
+            .Where(e => e.Name.LocalName == "DataTemplate")
             .First(t => ((string?)t.Attribute(ClearXaml + "Key")) == "LauncherRow");
 
         string[] widths = [.. rowTemplate.Descendants()
