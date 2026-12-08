@@ -203,6 +203,14 @@ jobs:
             Write-Host "::error::The suite failed but no failing test result was found in the TRX files."
           }
 
+      # This is the step that decides the job. It has to exist: without it a
+      # failing suite would leave the run green, which is far worse than a red run.
+      - name: Fail on test failures
+        if: steps.verdict.outputs.verdict == 'failed'
+        run: |
+          Write-Host "The test suite reported failures; see the annotations above."
+          exit 1
+
       - name: Upload test results
         if: always()
         uses: actions/upload-artifact@v7

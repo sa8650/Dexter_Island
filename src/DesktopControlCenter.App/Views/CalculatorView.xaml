@@ -60,34 +60,34 @@
               AutomationProperties.Name="Backspace" Command="{Binding CalculatorBackspaceCommand}" />
 
       <Button Style="{StaticResource CalcKey}" Content="7"
-              Command="{Binding CalculatorDigitCommand}" CommandParameter="7" />
+              AutomationProperties.Name="Digit 7" Command="{Binding CalculatorDigitCommand}" CommandParameter="7" />
       <Button Style="{StaticResource CalcKey}" Content="8"
-              Command="{Binding CalculatorDigitCommand}" CommandParameter="8" />
+              AutomationProperties.Name="Digit 8" Command="{Binding CalculatorDigitCommand}" CommandParameter="8" />
       <Button Style="{StaticResource CalcKey}" Content="9"
-              Command="{Binding CalculatorDigitCommand}" CommandParameter="9" />
+              AutomationProperties.Name="Digit 9" Command="{Binding CalculatorDigitCommand}" CommandParameter="9" />
       <Button Style="{StaticResource CalcKeyAccent}" Content="÷"
               AutomationProperties.Name="Divide" Command="{Binding CalculatorOperatorCommand}" CommandParameter="/" />
 
       <Button Style="{StaticResource CalcKey}" Content="4"
-              Command="{Binding CalculatorDigitCommand}" CommandParameter="4" />
+              AutomationProperties.Name="Digit 4" Command="{Binding CalculatorDigitCommand}" CommandParameter="4" />
       <Button Style="{StaticResource CalcKey}" Content="5"
-              Command="{Binding CalculatorDigitCommand}" CommandParameter="5" />
+              AutomationProperties.Name="Digit 5" Command="{Binding CalculatorDigitCommand}" CommandParameter="5" />
       <Button Style="{StaticResource CalcKey}" Content="6"
-              Command="{Binding CalculatorDigitCommand}" CommandParameter="6" />
+              AutomationProperties.Name="Digit 6" Command="{Binding CalculatorDigitCommand}" CommandParameter="6" />
       <Button Style="{StaticResource CalcKeyAccent}" Content="×"
               AutomationProperties.Name="Multiply" Command="{Binding CalculatorOperatorCommand}" CommandParameter="*" />
 
       <Button Style="{StaticResource CalcKey}" Content="1"
-              Command="{Binding CalculatorDigitCommand}" CommandParameter="1" />
+              AutomationProperties.Name="Digit 1" Command="{Binding CalculatorDigitCommand}" CommandParameter="1" />
       <Button Style="{StaticResource CalcKey}" Content="2"
-              Command="{Binding CalculatorDigitCommand}" CommandParameter="2" />
+              AutomationProperties.Name="Digit 2" Command="{Binding CalculatorDigitCommand}" CommandParameter="2" />
       <Button Style="{StaticResource CalcKey}" Content="3"
-              Command="{Binding CalculatorDigitCommand}" CommandParameter="3" />
+              AutomationProperties.Name="Digit 3" Command="{Binding CalculatorDigitCommand}" CommandParameter="3" />
       <Button Style="{StaticResource CalcKeyAccent}" Content="−"
               AutomationProperties.Name="Subtract" Command="{Binding CalculatorOperatorCommand}" CommandParameter="-" />
 
       <Button Style="{StaticResource CalcKey}" Content="0"
-              Command="{Binding CalculatorDigitCommand}" CommandParameter="0" />
+              AutomationProperties.Name="Digit 0" Command="{Binding CalculatorDigitCommand}" CommandParameter="0" />
       <Button Style="{StaticResource CalcKey}" Content="."
               AutomationProperties.Name="Decimal point" Command="{Binding CalculatorDecimalCommand}" />
       <Button Style="{StaticResource CalcKey}" Content="="
