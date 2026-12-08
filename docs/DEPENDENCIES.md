@@ -62,6 +62,30 @@ newer target framework. They are held back deliberately, not overlooked. The
 `nuget-all` group will keep proposing them; the review note above is the reason
 they are declined until then.
 
+## Evidence
+
+A rejection is a claim that a package requires a newer framework, so it should be
+checkable. The current tree backs the table above:
+
+```
+Microsoft.Extensions.*         10.0.15   (PR #7  11.0.1  declined)
+Microsoft.Data.Sqlite          10.0.15   (PR #10 11.0.1  declined)
+Serilog.Extensions.Hosting     10.0.0    (PR #9  11.0.1  declined)
+System.Management              10.0.0    (PR #10 11.0.1  declined)
+Microsoft.NET.Test.Sdk         18.13.0   (PR #8a accepted)
+xunit.runner.visualstudio      3.1.5     (PR #8b 4.0.2  declined)
+
+actions/checkout@v7            actions/setup-dotnet@v6
+actions/dependency-review-action@v5
+actions/upload-artifact@v7     actions/download-artifact@v7
+softprops/action-gh-release@v3
+```
+
+Every accepted bump is exercised by the CI run that carries this document, so the
+acceptance is not theoretical: the workflows that use these Actions run and pass
+on the Windows runner. None of the declined bumps is referenced anywhere in the
+tree, which is the point — declining means the pinned version stays.
+
 ## Reproducing the audit
 
 ```bash

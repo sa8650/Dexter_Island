@@ -45,20 +45,23 @@ UI-overhaul change:
 
 | Suite | Tests | Result |
 | --- | --- | --- |
-| `Core.Tests` | 95 | pass |
+| `Core.Tests` | 117 | pass |
+| `App.Tests` | 78 | pass |
 | `Productivity.Tests` | 44 | pass |
-| `App.Tests` | 75 | pass |
 | `Infrastructure.Tests` | 20 | pass |
 | `SystemMonitor.Tests` | 18 | pass |
 | `Launcher.Tests` | 14 | pass |
-| **Total** | **266** | **all pass** |
+| **Total** | **291** | **all pass** |
+
+These counts are published as a check annotation on every run, so they can be
+checked against a real CI result rather than taken on trust.
 
 Coverage over the six product assemblies: **43.8 % lines**, **37.1 % branches**,
 **44.5 % methods**. Per-assembly figures are in the coverage report artifact and
 in the CI step summary; the line total is also published as a check annotation on
 every run, so the number travels with the commit that produced it.
 
-Up from 215 tests and 42.4 % lines before this change. The new tests are
+Up from 215 tests and 42.4 % lines before this change (291 and 43.8 % after). The new tests are
 concentrated where the change was: breakpoints, module ordering, schema
 migration, preset resolution, the four-preset key contract, and specific
 layout-defect regressions rather than broad coverage padding.
@@ -69,6 +72,47 @@ well covered, while WPF view models and Win32 wrappers are thin by design and ar
 exercised by composition and XAML audits instead of unit tests. Low coverage in
 `Launcher` is mostly the Win32 shortcut-resolution path, which cannot run against
 real shell objects in a test.
+
+## What the automated UI checks do and do not prove
+
+This change reworked the entire interface, so it is worth being precise about what
+the automated checks establish.
+
+**They do prove:**
+
+* Every XAML file parses and compiles for WPF.
+* Every `{StaticResource}` key referenced anywhere resolves — to a theme
+  dictionary, to `App.xaml`, or to the file's own resources. A missing brush or
+  style fails the build instead of rendering nothing.
+* All four theme presets define exactly the same colour keys, so no preset can
+  be missing a brush the others have.
+* The specific layout defects are absent from the markup: no fixed-width rail, no
+  two buttons sharing a grid column in the launcher row, no `Width="180"` /
+  `MaxWidth="150"` in Notes, no fixed-width date picker in Tasks, no zero-width
+  content columns, no page-level horizontal scrolling.
+* Every `Button` carries an `AutomationProperties.Name`, so icon-only controls are
+  not silent to a screen reader.
+* The responsive arithmetic itself: breakpoint boundaries, size clamping, module
+  ordering, and the schema migration are unit tested without a window.
+* Resource dictionaries load on an STA thread, which proves the pack URIs and the
+  dictionary structure are valid.
+
+**They do not prove:**
+
+* That anything looks right. **No window was rendered during this change.** No
+  screenshot exists, no animation was watched, and no layout was inspected on a
+  real display.
+* That the panel fits at every size on real hardware with real font metrics and
+  DPI scaling. The breakpoint arithmetic is tested; the resulting pixels are not.
+* That the notch, the tray icon, dragging, the global shortcut or the expand
+  animation behave correctly in a live session.
+* That the four themes are legible or attractive — only that their key sets match
+  and that each keeps its surface distinct from its accent, and the notch dark.
+* That the Launcher's two action buttons are reachable at every width in a real
+  window; only that they occupy different, Auto-sized columns in the markup.
+
+Those items need a Windows desktop, and are listed as outstanding in
+`docs/DELIVERY.md`. Treating a green build as visual verification would be wrong.
 
 ## Test doubles
 
