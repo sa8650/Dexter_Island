@@ -127,7 +127,14 @@ jobs:
 
               $fileFailed = [int]$counters.GetAttribute('failed')
               $fileTotal = [int]$counters.GetAttribute('total')
+              $filePassed = [int]$counters.GetAttribute('passed')
               Write-Host "$($file.Name): total=$fileTotal failed=$fileFailed"
+
+              # Per-project counts are published as notices so the documented
+              # result table can be checked against a real run rather than
+              # reconstructed by hand.
+              Write-Host "::notice title=Tests $($file.BaseName)::total=$fileTotal passed=$filePassed failed=$fileFailed"
+
               $failed += $fileFailed
               $total += $fileTotal
             }
