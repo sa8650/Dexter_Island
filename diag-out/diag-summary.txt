@@ -1,0 +1,161 @@
+===== COVERAGE (merged across all test projects) =====
+Summary
+  Generated on: 12/8/2026 - 7:50:12 PM
+  Coverage date: 12/8/2026 - 7:49:16 PM - 12/8/2026 - 7:49:25 PM
+  Parser: MultiReport (6x Cobertura)
+  Assemblies: 6
+  Classes: 108
+  Files: 103
+  Line coverage: 42.4%
+  Covered lines: 2020
+  Uncovered lines: 2739
+  Coverable lines: 4759
+  Total lines: 13910
+  Branch coverage: 35.3% (679 of 1921)
+  Covered branches: 679
+  Total branches: 1921
+  Method coverage: 45% (429 of 953)
+  Full method coverage: 30% (286 of 953)
+  Covered methods: 429
+  Fully covered methods: 286
+  Total methods: 953
+
+DesktopControlCenter                                                        19.3%
+  DesktopControlCenter.App.App                                                 0%
+  DesktopControlCenter.App.Controls.CircularProgress                           0%
+  DesktopControlCenter.App.Controls.SparkLine                                  0%
+  DesktopControlCenter.App.Converters.BoolToVisibilityConverter             85.7%
+  DesktopControlCenter.App.Converters.CountdownConverter                    83.3%
+  DesktopControlCenter.App.Converters.EnumEqualsConverter                   33.3%
+  DesktopControlCenter.App.Converters.RatioToBrushConverter                   70%
+  DesktopControlCenter.App.Converters.RatioToWidthConverter                   75%
+  DesktopControlCenter.App.Converters.StringNotEmptyConverter                 50%
+  DesktopControlCenter.App.MainWindow                                          0%
+  DesktopControlCenter.App.Themes.ThemeManager                                 0%
+  DesktopControlCenter.App.ViewModels.Destinations.ClipboardViewModel       11.4%
+  DesktopControlCenter.App.ViewModels.Destinations.DiskRowViewModel            0%
+  DesktopControlCenter.App.ViewModels.Destinations.LauncherRowViewModel        0%
+  DesktopControlCenter.App.ViewModels.Destinations.LauncherViewModel         9.5%
+  DesktopControlCenter.App.ViewModels.Destinations.NoteEditorViewModel         0%
+  DesktopControlCenter.App.ViewModels.Destinations.NotesViewModel           33.5%
+  DesktopControlCenter.App.ViewModels.Destinations.OverviewViewModel        74.3%
+  DesktopControlCenter.App.ViewModels.Destinations.SettingsViewModel         4.2%
+  DesktopControlCenter.App.ViewModels.Destinations.TasksViewModel           33.3%
+  DesktopControlCenter.App.ViewModels.Destinations.ToolsViewModel            7.1%
+  DesktopControlCenter.App.ViewModels.NavigationEntry                        100%
+  DesktopControlCenter.App.ViewModels.ShellViewModel                        47.4%
+  DesktopControlCenter.App.ViewModels.ViewModelBase                         28.1%
+  DesktopControlCenter.App.Views.ClipboardView                                 0%
+  DesktopControlCenter.App.Views.LauncherView                                  0%
+  DesktopControlCenter.App.Views.NotesView                                     0%
+  DesktopControlCenter.App.Views.OverviewView                                  0%
+  DesktopControlCenter.App.Views.SettingsView                                  0%
+  DesktopControlCenter.App.Views.TasksView                                     0%
+  DesktopControlCenter.App.Views.ToolsView                                     0%
+
+DesktopControlCenter.Core                                                   83.5%
+  DesktopControlCenter.Core.Common.AppPaths                                 87.5%
+  DesktopControlCenter.Core.Common.Branding                                    0%
+  DesktopControlCenter.Core.Common.ByteFormatter                             100%
+  DesktopControlCenter.Core.Common.ContentHasher                             100%
+  DesktopControlCenter.Core.Common.HotkeyGesture                            73.7%
+  DesktopControlCenter.Core.Common.LauncherSearch                           94.4%
+  DesktopControlCenter.Core.Common.NetworkRateCalculator                      80%
+  DesktopControlCenter.Core.Common.OperationResult                           100%
+  DesktopControlCenter.Core.Common.OperationResult<T>                         70%
+  DesktopControlCenter.Core.Common.PathSafety                               80.8%
+  DesktopControlCenter.Core.Common.SettingsValidator                        95.4%
+  DesktopControlCenter.Core.Common.TextSanitizer                              50%
+  DesktopControlCenter.Core.Models.AppSettings                              42.8%
+  DesktopControlCenter.Core.Models.BatteryMetrics                            100%
+  DesktopControlCenter.Core.Models.ClipboardEntry                             90%
+  DesktopControlCenter.Core.Models.ClipboardSettings                         100%
+  DesktopControlCenter.Core.Models.CustomShortcut                             60%
+  DesktopControlCenter.Core.Models.DiskMetrics                               100%
+  DesktopControlCenter.Core.Models.LauncherItem                             88.8%
+  DesktopControlCenter.Core.Models.LauncherSettings                          100%
+  DesktopControlCenter.Core.Models.MonitorSettings                           100%
+  DesktopControlCenter.Core.Models.NetworkMetrics                           71.4%
+  DesktopControlCenter.Core.Models.Note                                     68.7%
+  DesktopControlCenter.Core.Models.PanelSettings                             100%
+  DesktopControlCenter.Core.Models.PomodoroSettings                          100%
+  DesktopControlCenter.Core.Models.PomodoroSnapshot                          100%
+  DesktopControlCenter.Core.Models.SystemMetrics                             100%
+  DesktopControlCenter.Core.Models.TaskItem                                  100%
+
+DesktopControlCenter.Infrastructure                                         53.8%
+  DesktopControlCenter.Infrastructure.Database.ClipboardRepository            79%
+  DesktopControlCenter.Infrastructure.Database.LauncherRepository           67.7%
+  DesktopControlCenter.Infrastructure.Database.Migration                     100%
+  DesktopControlCenter.Infrastructure.Database.Migrations                    100%
+  DesktopControlCenter.Infrastructure.Database.NoteRepository               97.9%
+  DesktopControlCenter.Infrastructure.Database.PomodoroRepository            100%
+  DesktopControlCenter.Infrastructure.Database.SqliteDatabase               86.2%
+  DesktopControlCenter.Infrastructure.Database.SqliteExtensions             44.4%
+  DesktopControlCenter.Infrastructure.Database.TaskRepository               80.5%
+  DesktopControlCenter.Infrastructure.ServiceCollectionExtensions            100%
+  DesktopControlCenter.Infrastructure.Settings.JsonSettingsService          87.5%
+  DesktopControlCenter.Infrastructure.Windows.ClipboardNotificationWindow      0%
+  DesktopControlCenter.Infrastructure.Windows.GlobalHotkeyService              0%
+  DesktopControlCenter.Infrastructure.Windows.HotkeyMessageWindow              0%
+  DesktopControlCenter.Infrastructure.Windows.MonitorArea                      0%
+  DesktopControlCenter.Infrastructure.Windows.MonitorInfo                      0%
+  DesktopControlCenter.Infrastructure.Windows.NativeRect                       0%
+  DesktopControlCenter.Infrastructure.Windows.SingleInstanceGuard              0%
+  DesktopControlCenter.Infrastructure.Windows.StartupService                 7.1%
+  DesktopControlCenter.Infrastructure.Windows.TrayNotificationService          0%
+  DesktopControlCenter.Infrastructure.Windows.WindowPlacementService           0%
+  DesktopControlCenter.Infrastructure.Windows.WindowsClipboardService          0%
+  DesktopControlCenter.Infrastructure.Windows.WindowsProcessLauncher         4.2%
+  DesktopControlCenter.Infrastructure.Windows.WindowsThemeWatcher              0%
+
+DesktopControlCenter.Launcher                                               31.8%
+  DesktopControlCenter.Launcher.ServiceCollectionExtensions                  100%
+  DesktopControlCenter.Launcher.Services.LauncherService                    48.8%
+  DesktopControlCenter.Launcher.Services.ShortcutIndex                      16.4%
+
+DesktopControlCenter.Productivity                                           50.9%
+  DesktopControlCenter.Productivity.Calculator.CalculatorEngine             74.2%
+  DesktopControlCenter.Productivity.Calendar.CalendarDay                      25%
+  DesktopControlCenter.Productivity.Calendar.CalendarMonth                  83.3%
+  DesktopControlCenter.Productivity.Clipboard.ClipboardCapturePolicy        89.4%
+  DesktopControlCenter.Productivity.Clipboard.ClipboardHistoryService       23.7%
+  DesktopControlCenter.Productivity.Notes.NotesService                      12.5%
+  DesktopControlCenter.Productivity.ServiceCollectionExtensions              100%
+  DesktopControlCenter.Productivity.Tasks.TaskService                       32.3%
+  DesktopControlCenter.Productivity.Timer.PomodoroEngine                    95.2%
+  DesktopControlCenter.Productivity.Timer.PomodoroPhaseCompletedEventArgs    100%
+  DesktopControlCenter.Productivity.Timer.PomodoroService                   21.4%
+
+DesktopControlCenter.SystemMonitor                                            56%
+  DesktopControlCenter.SystemMonitor.ServiceCollectionExtensions             100%
+  DesktopControlCenter.SystemMonitor.Services.MetricsAggregator             93.7%
+  DesktopControlCenter.SystemMonitor.Services.MetricsHistory                83.3%
+  DesktopControlCenter.SystemMonitor.Services.MonitoringService             52.7%
+  DesktopControlCenter.SystemMonitor.Services.WindowsBatteryProvider        41.1%
+  DesktopControlCenter.SystemMonitor.Services.WindowsCpuUsageProvider       64.7%
+  DesktopControlCenter.SystemMonitor.Services.WindowsDiskProvider           65.7%
+  DesktopControlCenter.SystemMonitor.Services.WindowsGpuProvider               0%
+  DesktopControlCenter.SystemMonitor.Services.WindowsMemoryProvider         85.7%
+  DesktopControlCenter.SystemMonitor.Services.WindowsNetworkProvider        77.4%
+  DesktopControlCenter.SystemMonitor.Services.WindowsTemperatureProvider     4.3%
+===== TEST SUMMARY =====
+Passed!  - Failed:     0, Passed:    80, Skipped:     0, Total:    80, Duration: 116 ms - DesktopControlCenter.Core.Tests.dll (net10.0)
+Passed!  - Failed:     0, Passed:    18, Skipped:     0, Total:    18, Duration: 251 ms - DesktopControlCenter.SystemMonitor.Tests.dll (net10.0)
+Passed!  - Failed:     0, Passed:    20, Skipped:     0, Total:    20, Duration: 1 s - DesktopControlCenter.Infrastructure.Tests.dll (net10.0)
+Passed!  - Failed:     0, Passed:    14, Skipped:     0, Total:    14, Duration: 236 ms - DesktopControlCenter.Launcher.Tests.dll (net10.0)
+Passed!  - Failed:     0, Passed:    44, Skipped:     0, Total:    44, Duration: 109 ms - DesktopControlCenter.Productivity.Tests.dll (net10.0)
+Passed!  - Failed:     0, Passed:    39, Skipped:     0, Total:    39, Duration: 3 s - DesktopControlCenter.App.Tests.dll (net10.0)
+===== STATUS =====
+build_exit=0
+test_exit=0
+format_exit=0
+publish_exit=0
+===== PUBLISHED FILES =====
+count=297
+
+Name                     Length
+----                     ------
+DesktopControlCenter.exe 201216
+
+
