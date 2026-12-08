@@ -1,0 +1,42 @@
+<Window x:Class="DesktopControlCenter.App.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Desktop Control Center"
+        Width="440" Height="76"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        ShowInTaskbar="False"
+        Topmost="True"
+        ResizeMode="NoResize"
+        WindowStartupLocation="Manual"
+        UseLayoutRounding="True"
+        SnapsToDevicePixels="True">
+
+  <!-- Collapsed pill: the resting state of the floating control center. -->
+  <Border CornerRadius="{StaticResource Radius.Pill}"
+          Background="{StaticResource Brush.SurfaceRaised}"
+          BorderBrush="{StaticResource Brush.Border}"
+          BorderThickness="1"
+          Effect="{StaticResource Effect.ShadowMd}"
+          Margin="12">
+    <Grid Margin="18,10">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="Auto" />
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="Auto" />
+      </Grid.ColumnDefinitions>
+
+      <Ellipse Grid.Column="0" Width="10" Height="10" Fill="{StaticResource Brush.Accent}" />
+      <TextBlock Grid.Column="1"
+                 Margin="10,0"
+                 VerticalAlignment="Center"
+                 Style="{StaticResource Text.Body}"
+                 Text="Desktop Control Center" />
+      <TextBlock Grid.Column="2"
+                 VerticalAlignment="Center"
+                 Style="{StaticResource Text.Caption}"
+                 Text="Ctrl+Shift+Space" />
+    </Grid>
+  </Border>
+</Window>
