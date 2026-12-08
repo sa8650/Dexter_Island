@@ -46,11 +46,7 @@ public sealed class SparkLine : FrameworkElement
         nameof(Capacity),
         typeof(int),
         typeof(SparkLine),
-        new FrameworkPropertyMetadata(
-            90,
-            FrameworkPropertyMetadataOptions.None,
-            null,
-            CoerceCapacity));
+        new FrameworkPropertyMetadata(90));
 
     private readonly List<double> _samples = new(90);
 
@@ -141,12 +137,6 @@ public sealed class SparkLine : FrameworkElement
         drawingContext.DrawGeometry(null, new Pen(Stroke, 1.5), geometry);
     }
 
-    private static object CoerceCapacity(DependencyObject d, object baseValue) =>
-        Coerce(baseValue);
-
-    private static int Coerce(object baseValue) =>
-        baseValue is int capacity ? Math.Clamp(capacity, 2, 600) : 90;
-
     private static void OnValueChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
         if (d is not SparkLine line)
@@ -159,7 +149,12 @@ public sealed class SparkLine : FrameworkElement
             : 0;
 
         line._samples.Add(sample);
-        while (line._samples.Count > line.Capacity)
+
+        // Capacity is clamped at the point of use rather than through a coercion
+        // callback: a bound value can arrive as anything from 0 upwards, and a
+        // zero capacity would silently drop every sample.
+        int capacity = Math.Clamp(line.Capacity, 2, 600);
+        while (line._samples.Count > capacity)
         {
             line._samples.RemoveAt(0);
         }
