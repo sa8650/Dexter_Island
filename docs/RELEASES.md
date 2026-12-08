@@ -92,4 +92,4 @@ First release.
 - Launcher for Start Menu apps, custom shortcuts, favourites and recents.
 - Light and dark themes, reduced-motion option, keyboard navigation throughout.
 - Local SQLite storage with versioned migrations and manual backup.
-- Automated Windows build, 190+ unit tests, portable ZIP and optional installer.
+- Automated Windows build, 215 unit tests, portable ZIP and optional installer.

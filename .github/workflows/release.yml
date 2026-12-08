@@ -211,16 +211,26 @@ jobs:
           if [ -f "docs/RELEASES.md" ]; then
             # Everything after the "## Changelog" heading is release history; emit
             # up to the next version heading so the notes stay focused.
-            changes=$(awk '/^## Changelog/{found=1; next} found && /^## /{exit} found' docs/RELEASES.md)
+            # Take the newest version section from the changelog: skip the
+            # "## Changelog" marker, then read until the following version heading.
+            changes=$(awk '
+              /^## Changelog/ { found = 1; next }
+              found && /^## [0-9]/ {
+                if (seen) { exit }
+                seen = 1
+                sub(/^## /, "")
+                print "### " $0
+                next
+              }
+              found { print }
+            ' docs/RELEASES.md)
           fi
 
           {
             echo "## Desktop Control Center $version"
             echo
-            if [ -n "$changes" ]; then
-              echo "$changes"
-              echo
-            fi
+            echo "$changes"
+            echo
             echo "### Downloads"
             echo
             echo "- **Portable ZIP** - extract anywhere and run \`DesktopControlCenter.exe\`. No installation, no admin rights."
