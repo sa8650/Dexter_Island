@@ -193,8 +193,8 @@ public sealed partial class LauncherViewModel : ViewModels.ViewModelBase
         await LaunchItemAsync(row.Item).ConfigureAwait(true);
     }
 
-    /// <summary>Launches a specific row.</summary>
-    /// <param name="row">Row to launch.</param>
+    /// <summary>Launches a specific launcher item.</summary>
+    /// <param name="item">Item to launch.</param>
     [RelayCommand]
     public async Task LaunchItemAsync(LauncherItem item)
     {

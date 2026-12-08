@@ -232,7 +232,7 @@ public sealed partial class ShellViewModel : ViewModelBase
         _settings.Current.Panel.ReduceMotion ? 0 : _settings.Current.Panel.AnimationDurationMs;
 
     /// <summary>Product name shown in the header.</summary>
-    public string ProductName => Branding.ProductName;
+    public string ProductName => Core.Common.Branding.ProductName;
 
     /// <summary>Shortcut hint shown on the collapsed pill.</summary>
     public string HotkeyHint => _settings.Current.Panel.GlobalHotkey;

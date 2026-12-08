@@ -96,7 +96,7 @@ public sealed partial class NoteEditorViewModel : ObservableObject
 }
 
 /// <summary>Quick notes with search, pinning and debounced autosave.</summary>
-public sealed partial class NotesViewModel : ViewModels.ViewModelBase
+public sealed partial class NotesViewModel : ViewModels.ViewModelBase, IDisposable
 {
     private readonly NotesService _notes;
     private CancellationTokenSource? _autosaveDelay;
@@ -322,6 +322,13 @@ public sealed partial class NotesViewModel : ViewModels.ViewModelBase
 
         CancellationToken token = _autosaveDelay.Token;
         _ = AutosaveAfterDelayAsync(token);
+    }
+
+    /// <summary>Cancels a pending autosave and releases the timer source.</summary>
+    public void Dispose()
+    {
+        _autosaveDelay?.Cancel();
+        _autosaveDelay?.Dispose();
     }
 
     private async Task AutosaveAfterDelayAsync(CancellationToken token)
