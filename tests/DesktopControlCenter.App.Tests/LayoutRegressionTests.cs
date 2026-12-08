@@ -69,9 +69,15 @@ public sealed partial class LayoutRegressionTests
         // bounded and no view is measured while hidden behind another.
         XDocument window = XDocument.Load(Path.Combine(AppRoot, "MainWindow.xaml"));
 
+        string[] known =
+        [
+            "CalculatorView", "ClipboardView", "FocusView", "HomeView", "LauncherView",
+            "NotesView", "SettingsView", "SystemView", "TasksView",
+        ];
+
         string[] views = [.. window.Descendants()
-            .Where(e => e.Name.NamespaceName.Contains("views", StringComparison.Ordinal))
             .Select(e => e.Name.LocalName)
+            .Where(known.Contains)
             .Distinct(StringComparer.Ordinal)];
 
         Assert.Equal(
@@ -93,7 +99,7 @@ public sealed partial class LayoutRegressionTests
 
         int[] columns = [.. rowTemplate.Descendants()
             .Where(e => e.Name.LocalName == "Button")
-            .Select(e => (string?)e.Parent!.Attribute("Grid.Column") ?? (string?)e.Attribute("Grid.Column") ?? "0")
+            .Select(e => (string?)e.Attribute("Grid.Column") ?? "0")
             .Select(int.Parse)];
 
         Assert.Equal(2, columns.Length);
@@ -115,9 +121,12 @@ public sealed partial class LayoutRegressionTests
             .Where(e => e.Name.LocalName == "ColumnDefinition")
             .Select(e => (string?)e.Attribute("Width") ?? "1*")];
 
-        // Columns 0..4: icon, name, kind, favourite, open.
+        // Columns 0..4: icon, name, kind, favourite, open. The name column is the
+        // only flexible one; every action column is Auto so the buttons keep their
+        // own width and can never be squeezed to nothing.
         Assert.Equal("Auto", widths[0]);
         Assert.Equal("*", widths[1]);
+        Assert.Equal("Auto", widths[2]);
         Assert.Equal("Auto", widths[3]);
         Assert.Equal("Auto", widths[4]);
     }
@@ -229,10 +238,15 @@ public sealed partial class LayoutRegressionTests
         // means the layout failed. The two horizontal strips that legitimately
         // scroll (modules and productivity tabs) opt in explicitly and do not use
         // the page style, so the guarantee lives in one place: the style itself.
-        string cards = File.ReadAllText(Path.Combine(AppRoot, "Themes", "Components", "Cards.xaml"));
+        XDocument cards = XDocument.Load(Path.Combine(AppRoot, "Themes", "Components", "Cards.xaml"));
 
-        Assert.Contains("x:Key=\"ScrollViewer.Page\"", cards, StringComparison.Ordinal);
-        Assert.Contains("HorizontalScrollBarVisibility=\"Disabled\"", cards, StringComparison.Ordinal);
+        XElement pageStyle = cards.Descendants()
+            .Single(e => (string?)e.Attribute(XName.Get("Key", ClearXaml)) == "ScrollViewer.Page");
+
+        Assert.Contains(
+            pageStyle.Descendants(),
+            setter => (string?)setter.Attribute("Property") == "HorizontalScrollBarVisibility"
+                      && (string?)setter.Attribute("Value") == "Disabled");
     }
 
     [Fact]

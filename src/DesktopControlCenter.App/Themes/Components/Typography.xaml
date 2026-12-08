@@ -57,6 +57,18 @@
     <Setter Property="FontSize" Value="{StaticResource FontSize.MetricCompact}" />
   </Style>
 
+  <!-- The one large number on a screen: the focus countdown. Tabular figures keep
+       the digits from shifting as the value changes. -->
+  <Style x:Key="Text.Display" TargetType="TextBlock">
+    <Setter Property="FontFamily" Value="{StaticResource Font.Display}" />
+    <Setter Property="FontSize" Value="{StaticResource FontSize.Display}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Foreground" Value="{StaticResource Brush.Text}" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
+    <Setter Property="TextTrimming" Value="None" />
+    <Setter Property="Typography.NumeralAlignment" Value="Tabular" />
+  </Style>
+
   <Style x:Key="Text.Countdown" TargetType="TextBlock">
     <Setter Property="FontFamily" Value="{StaticResource Font.Mono}" />
     <Setter Property="FontSize" Value="40" />
