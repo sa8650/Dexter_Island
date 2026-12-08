@@ -52,8 +52,13 @@ public sealed class PanelSettings
     /// cannot be mistaken for a preset value. <c>SettingsMigration</c>
     /// rewrites the old form before this property is bound.
     /// </remarks>
+    /// <summary>
+    /// Appearance preset. Defaults to <see cref="ThemePreset.PureBlack"/>, the
+    /// product's resting identity; "follow Windows" remains available as an
+    /// explicit choice rather than an implicit first-run state.
+    /// </summary>
     [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<ThemePreset>))]
-    public ThemePreset Theme { get; set; } = ThemePreset.System;
+    public ThemePreset Theme { get; set; } = ThemePreset.PureBlack;
 
     /// <summary>Docking location of the collapsed pill.</summary>
     public PanelAnchor Anchor { get; set; } = PanelAnchor.TopCenter;

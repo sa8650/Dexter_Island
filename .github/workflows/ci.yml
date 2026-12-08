@@ -97,7 +97,7 @@ jobs:
           dotnet test DesktopControlCenter.sln `
             --configuration $env:CONFIGURATION `
             --no-build `
-            --logger "trx;LogFileName=results.trx" `
+            --logger "trx" `
             --results-directory artifacts/test-results `
             --collect "XPlat Code Coverage" `
             -- DataCollectionRunSettings.DataCollectors.DataCollector.Configuration.Format=cobertura `

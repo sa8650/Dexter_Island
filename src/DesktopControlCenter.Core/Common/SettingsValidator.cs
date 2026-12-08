@@ -47,9 +47,11 @@ public static class SettingsValidator
 
     private static void NormalizePanel(PanelSettings panel)
     {
+        // An undefined value can only come from a corrupted or hand-edited file;
+        // fall back to the shipped default rather than to "follow Windows".
         if (!Enum.IsDefined(panel.Theme))
         {
-            panel.Theme = ThemePreset.System;
+            panel.Theme = ThemePreset.PureBlack;
         }
 
         panel.Modules ??= new ModulePreferences();
