@@ -56,13 +56,21 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $bad = @()
-          Get-ChildItem -Recurse -Filter *.csproj | ForEach-Object {
-            $text = Get-Content $_.FullName -Raw
-            if ($text -notmatch '<Nullable>enable</Nullable>') { $bad += $_.FullName }
+
+          # Nullability is set once for the whole solution in Directory.Build.props;
+          # a project may not opt back out of it.
+          $central = Get-Content 'Directory.Build.props' -Raw
+          if ($central -notmatch '<Nullable>enable</Nullable>') {
+            throw 'Directory.Build.props does not set <Nullable>enable</Nullable>.'
           }
-          if ($bad) { throw "Projects without <Nullable>enable</Nullable>:`n$($bad -join "`n")" }
-          Write-Host 'All projects enable nullable reference types.'
+
+          $optedOut = Get-ChildItem -Recurse -Filter *.csproj |
+            Where-Object { (Get-Content $_.FullName -Raw) -match '<Nullable>disable</Nullable>' }
+          if ($optedOut) {
+            throw "Projects disable nullable reference types:`n$(($optedOut | ForEach-Object FullName) -join "`n")"
+          }
+
+          Write-Host 'Nullable reference types are enabled solution-wide.'
 
       - name: XAML must compile
         shell: pwsh
