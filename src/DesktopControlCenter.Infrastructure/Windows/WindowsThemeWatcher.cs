@@ -3,7 +3,6 @@ using DesktopControlCenter.Core.Interfaces;
 using DesktopControlCenter.Core.Models;
 using Microsoft.Extensions.Logging;
 using Microsoft.Win32;
-using ThemeMode = DesktopControlCenter.Core.Models.ThemeMode;
 
 namespace DesktopControlCenter.Infrastructure.Windows;
 

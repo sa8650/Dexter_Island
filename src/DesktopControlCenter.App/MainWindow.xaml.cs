@@ -8,6 +8,7 @@ using DesktopControlCenter.App.Themes;
 using DesktopControlCenter.App.ViewModels;
 using DesktopControlCenter.Core.Interfaces;
 using DesktopControlCenter.Core.Models;
+using DesktopControlCenter.Infrastructure.Windows;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 

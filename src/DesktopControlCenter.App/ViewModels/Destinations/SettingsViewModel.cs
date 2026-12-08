@@ -417,8 +417,6 @@ public sealed partial class SettingsViewModel : ViewModels.ViewModelBase
         "Clipboard capture is off until you turn it on, and passwords cannot be detected reliably, " +
         "so keep capture off around sensitive content.";
 
-    /// <summary>Selects a theme.</summary>
-    /// <param name="mode">Theme to apply.</param>
     /// <summary>Selects an appearance preset.</summary>
     /// <param name="preset">Preset to apply.</param>
     [RelayCommand]

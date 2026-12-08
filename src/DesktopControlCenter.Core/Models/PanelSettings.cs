@@ -20,11 +20,15 @@ public enum PanelAnchor
 }
 
 /// <summary>
-/// The two-choice theme model used before the four-preset appearance system.
-/// Retained only so that existing <c>settings.json</c> files can be migrated;
-/// nothing in the UI writes this any more.
+/// The Windows light/dark axis.
 /// </summary>
-[Obsolete("Legacy theme axis kept for settings migration. Use ThemePreset instead.")]
+/// <remarks>
+/// This is no longer stored as a user preference — <see cref="ThemePreset"/> owns
+/// appearance — but it is still the value the platform reports for the operating
+/// system's own theme, and it is still the shape of a version 1 settings file.
+/// It therefore remains a live type rather than a migration-only relic: the theme
+/// watcher, its interface and the "follow Windows" preset all depend on it.
+/// </remarks>
 public enum ThemeMode
 {
     /// <summary>Follow the Windows apps theme setting.</summary>

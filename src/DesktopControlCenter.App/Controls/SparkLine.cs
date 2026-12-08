@@ -46,7 +46,11 @@ public sealed class SparkLine : FrameworkElement
         nameof(Capacity),
         typeof(int),
         typeof(SparkLine),
-        new FrameworkPropertyMetadata(90, null, CoerceCapacity, null));
+        new FrameworkPropertyMetadata(
+            90,
+            FrameworkPropertyMetadataOptions.None,
+            null,
+            CoerceCapacity));
 
     private readonly List<double> _samples = new(90);
 
