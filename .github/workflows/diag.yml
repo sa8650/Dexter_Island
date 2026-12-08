@@ -73,8 +73,11 @@ jobs:
 
           echo "" >> diag-summary.txt
           echo "===== TEST RESULT =====" >> diag-summary.txt
-          grep -E "Passed!|Failed!|error|Failed " diag-test.log 2>/dev/null | head -60 >> diag-summary.txt || true
-          tail -30 diag-test.log 2>/dev/null >> diag-summary.txt || true
+          grep -E "Passed!|Failed!|Total tests|Passed: |Failed: " diag-test.log 2>/dev/null >> diag-summary.txt || true
+          echo "----- failure detail -----" >> diag-summary.txt
+          grep -n -A18 "^  Failed " diag-test.log 2>/dev/null | head -400 >> diag-summary.txt || true
+          echo "----- tail -----" >> diag-summary.txt
+          tail -12 diag-test.log 2>/dev/null >> diag-summary.txt || true
 
           echo "" >> diag-summary.txt
           echo "===== PUBLISH TAIL =====" >> diag-summary.txt
