@@ -58,6 +58,11 @@ public sealed class CompositionTests
         services.RemoveAll<ISingleInstanceGuard>();
         services.AddSingleton(Substitute.For<ISingleInstanceGuard>());
 
+        // The real implementation shows a tray balloon, which only exists once a
+        // window is alive, so the composition test supplies a no-op double.
+        services.RemoveAll<INotificationService>();
+        services.AddSingleton(Substitute.For<INotificationService>());
+
         services.AddSingleton<OverviewViewModel>();
         services.AddSingleton<LauncherViewModel>();
         services.AddSingleton<NotesViewModel>();
@@ -143,12 +148,12 @@ public sealed class CompositionTests
     }
 
     [Fact]
-    public void ShellViewModel_CollapseReturnsToPill()
+    public async Task ShellViewModel_CollapseReturnsToPill()
     {
         using ServiceProvider provider = BuildProvider();
         ShellViewModel shell = provider.GetRequiredService<ShellViewModel>();
 
-        shell.ExpandAsync().GetAwaiter().GetResult();
+        await shell.ExpandAsync();
         Assert.True(shell.IsExpanded);
 
         shell.Collapse();
@@ -166,12 +171,12 @@ public sealed class CompositionTests
     }
 
     [Fact]
-    public void TasksViewModel_ExposesSevenWeekdayHeaders()
+    public async Task TasksViewModel_ExposesTaskCalendarCells()
     {
         using ServiceProvider provider = BuildProvider();
         TasksViewModel tasks = provider.GetRequiredService<TasksViewModel>();
 
-        tasks.ActivateAsync().GetAwaiter().GetResult();
+        await tasks.ActivateAsync();
 
         Assert.Equal(7, tasks.WeekdayHeaders.Count);
         Assert.Equal(42, tasks.CalendarDays.Count);
