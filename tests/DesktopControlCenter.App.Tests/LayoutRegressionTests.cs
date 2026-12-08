@@ -320,20 +320,31 @@ public sealed partial class LayoutRegressionTests
     {
         // The navigation strip requires a consistent, accessible name on every
         // icon; a bare glyph with no name is unreadable to a screen reader.
-        foreach (string file in ViewFiles())
+        //
+        // An automation name is required: visible text is not a substitute, because
+        // a glyph has none and a repeated label (five "Open" buttons) tells a
+        // screen reader nothing about which row was reached.
+        //
+        // Every offender is collected before asserting, so a single run reports the
+        // whole set instead of one file at a time.
+        List<string> unnamed = [];
+
+        foreach (string file in XamlFiles())
         {
             XDocument document = XDocument.Load(file);
 
             foreach (XElement button in document.Descendants().Where(e => e.Name.LocalName == "Button"))
             {
-                // An automation name is required; visible text is not a
-                // substitute, because a glyph has none and a repeated label (five
-                // "Open" buttons) tells a screen reader nothing about which row.
-                bool named = button.Attribute("AutomationProperties.Name") is not null;
-
-                Assert.True(named, $"{Path.GetFileName(file)} has a Button with no accessible name.");
+                if (button.Attribute("AutomationProperties.Name") is null)
+                {
+                    unnamed.Add($"{Path.GetFileName(file)} -> {button.Attribute("Content")?.Value ?? "(no content)"}");
+                }
             }
         }
+
+        Assert.True(
+            unnamed.Count == 0,
+            "Buttons with no accessible name:\n  " + string.Join("\n  ", unnamed));
     }
 
     [Fact]

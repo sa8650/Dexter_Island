@@ -229,6 +229,7 @@
             <Button Grid.Column="2"
                     Style="{StaticResource Button.Accent}"
                     Content="Add"
+                    AutomationProperties.Name="Add the custom shortcut"
                     Command="{Binding AddShortcutCommand}" />
           </Grid>
 

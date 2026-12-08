@@ -202,6 +202,7 @@
                   Padding="8,2"
                   MinHeight="22"
                   Content="Cancel"
+                  AutomationProperties.Name="Cancel clearing the clipboard history"
                   Command="{Binding CancelClearCommand}" />
         </StackPanel>
       </Grid>
