@@ -34,9 +34,9 @@ jobs:
     runs-on: windows-2025
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v5
         with:
           dotnet-version: '10.0.x'
           cache: true
@@ -87,7 +87,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Required files exist
         shell: bash
@@ -140,13 +140,66 @@ jobs:
       contents: read
       pull-requests: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+          cache: true
+          cache-dependency-path: '**/Directory.Packages.props'
+
+      - name: Check whether dependency review is available
+        id: dependency-graph
+        shell: bash
+        run: |
+          set -euo pipefail
+          # The Dependency Graph is a repository setting that only the owner can
+          # enable (the API refuses with 403 for app tokens), so probe for it and
+          # degrade to the static scan below rather than failing every PR.
+          if gh api "repos/${{ github.repository }}/dependency-graph/sbom" >/dev/null 2>&1; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::Dependency Graph is not enabled for this repository, so dependency review is skipped. Enable it under Settings -> Code security and analysis to activate this gate."
+          fi
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Review pull request dependencies
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' && steps.dependency-graph.outputs.available == 'true'
         uses: actions/dependency-review-action@v4
         with:
           fail-on-severity: high
+
+      - name: Restore
+        run: dotnet restore DesktopControlCenter.sln
+
+      - name: Scan direct package references
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Offline fallback: every centrally pinned package must resolve and no
+          # reference may carry an inline, unpinned version.
+          if grep -rn --include=*.csproj -E '<PackageReference[^>]*Version=' .; then
+            echo "::error::Package references must be versioned centrally in Directory.Packages.props."
+            exit 1
+          fi
+
+          packages=$(grep -oP 'PackageVersion\s+Include="\K[^"]+' Directory.Packages.props | sort -u)
+          echo "$packages" | sed 's/^/  /'
+          if [[ -z "$packages" ]]; then
+            echo "::error::No central package versions found."
+            exit 1
+          fi
+
+          dotnet list package --deprecated --include-transitive > deprecated.txt || true
+          if grep -qE '\| (Deprecated|CriticalBugs)' deprecated.txt; then
+            echo "::warning::Deprecated or buggy packages detected:"
+            grep -E '\| (Deprecated|CriticalBugs)' deprecated.txt
+          fi
+
+          dotnet list package --outdated > outdated.txt || true
+          echo "Outdated package count: $(grep -c '>' outdated.txt || true)"
 
       - name: Validate workflow YAML
         shell: bash
