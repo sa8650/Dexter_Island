@@ -174,7 +174,7 @@ public sealed partial class XamlBindingTests
     [GeneratedRegex(@"BasedOn\s*=\s*""\{StaticResource\s+(?<key>[^}\s,]+)\s*\}""")]
     private static partial Regex BasedOnReference();
 
-    [GeneratedRegex(@"\{converters:(?<type>\w+)\s+x:Key=""(?<key>[^""]+)""")]
+    [GeneratedRegex(@"<converters:(?<type>\w+)\s+x:Key=""(?<key>[^""]+)""")]
     private static partial Regex ConverterDeclaration();
 
     [GeneratedRegex(@"Converter\s*=\s*\{StaticResource\s+(?<key>[^}\s,]+)\s*\}")]
