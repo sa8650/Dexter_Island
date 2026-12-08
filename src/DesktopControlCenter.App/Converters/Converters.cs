@@ -6,6 +6,12 @@ using System.Windows.Media;
 namespace DesktopControlCenter.App.Converters;
 
 /// <summary>Converts a boolean to <see cref="Visibility"/>, optionally inverting it.</summary>
+/// <remarks>
+/// Inversion can be requested either by the <see cref="Invert"/> property (a
+/// dedicated converter instance) or by <c>ConverterParameter=invert</c> (a shared
+/// instance). Both are supported because a single dictionary entry is shared by
+/// many bindings that need opposite behaviour.
+/// </remarks>
 public sealed class BoolToVisibilityConverter : IValueConverter
 {
     /// <summary>Set to true to show when the value is false.</summary>
@@ -15,7 +21,7 @@ public sealed class BoolToVisibilityConverter : IValueConverter
     public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
     {
         bool flag = value is true;
-        if (Invert)
+        if (Invert ^ IsInvertRequested(parameter))
         {
             flag = !flag;
         }
@@ -25,7 +31,10 @@ public sealed class BoolToVisibilityConverter : IValueConverter
 
     /// <inheritdoc />
     public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) =>
-        value is Visibility.Visible != Invert;
+        value is Visibility.Visible != (Invert ^ IsInvertRequested(parameter));
+
+    private static bool IsInvertRequested(object? parameter) =>
+        parameter is string text && text.Equals("invert", StringComparison.OrdinalIgnoreCase);
 }
 
 /// <summary>Converts a 0..1 ratio into a coloured brush: accent, warning or danger.</summary>
@@ -40,16 +49,19 @@ public sealed class RatioToBrushConverter : IValueConverter
     /// <inheritdoc />
     public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
     {
-        double ratio = value is double d ? d : 0;
+        string key = SelectKey(value is double ratio ? ratio : 0);
+        return Application.Current?.TryFindResource(key) as Brush ?? Brushes.SteelBlue;
+    }
 
-        string key = ratio >= CriticalThreshold
+    /// <summary>Returns the resource key a ratio maps to. Exposed for testing.</summary>
+    /// <param name="ratio">Value in the 0..1 range.</param>
+    /// <returns>One of <c>Brush.Accent</c>, <c>Brush.Warning</c> or <c>Brush.Danger</c>.</returns>
+    public string SelectKey(double ratio) =>
+        ratio >= CriticalThreshold
             ? "Brush.Danger"
             : ratio >= WarningThreshold
                 ? "Brush.Warning"
                 : "Brush.Accent";
-
-        return Application.Current?.TryFindResource(key) as Brush ?? Brushes.SteelBlue;
-    }
 
     /// <inheritdoc />
     public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) =>

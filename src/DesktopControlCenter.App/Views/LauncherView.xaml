@@ -4,6 +4,7 @@
              xmlns:converters="clr-namespace:DesktopControlCenter.App.Converters">
   <UserControl.Resources>
     <converters:BoolToVisibilityConverter x:Key="BoolToVisibility" />
+    <converters:StringNotEmptyConverter x:Key="StringNotEmpty" />
     <converters:EnumEqualsConverter x:Key="EnumEquals" />
   </UserControl.Resources>
 
@@ -31,7 +32,7 @@
                      Style="{StaticResource Text.Caption}"
                      IsHitTestVisible="False"
                      Text="Search applications, folders and shortcuts"
-                     Visibility="{Binding SearchText, Converter={StaticResource BoolToVisibility}, ConverterParameter=invert, FallbackValue=Collapsed}" />
+                     Visibility="{Binding SearchText, Converter={StaticResource StringNotEmpty}, ConverterParameter=invert, FallbackValue=Visible}" />
           <TextBox x:Name="SearchBox"
                    Style="{StaticResource TextBox.Base}"
                    BorderThickness="0"

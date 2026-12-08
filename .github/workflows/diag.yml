@@ -1,0 +1,34 @@
+name: diag
+on:
+  push:
+    paths:
+      - '.diag/trigger'
+permissions:
+  contents: write
+jobs:
+  diag:
+    runs-on: windows-2025
+    timeout-minutes: 45
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Test
+        shell: bash
+        run: dotnet restore DesktopControlCenter.sln > /dev/null 2>&1; dotnet build DesktopControlCenter.sln -c Release --no-restore > diag-build.log 2>&1; echo "build_exit=$?" > diag-status.txt; dotnet test DesktopControlCenter.sln -c Release --no-build --logger "console;verbosity=normal" > diag-test.log 2>&1; echo "test_exit=$?" >> diag-status.txt; dotnet format DesktopControlCenter.sln --verify-no-changes > diag-format.log 2>&1; echo "format_exit=$?" >> diag-status.txt
+      - name: Compose
+        if: always()
+        shell: bash
+        run: |
+          { cat diag-status.txt; echo "== ISSUES =="; grep -E "error|warning" diag-build.log | sort -u | head -40; echo "== TESTS =="; grep -E "Total tests|Passed: |Failed: |Test Run" diag-test.log; echo "== FAILURES =="; grep -A12 "^  Failed " diag-test.log | head -200; echo "== FORMAT =="; grep -E "Formatted [0-9]+ of" diag-format.log; } > diag-summary.txt
+      - name: Publish
+        if: always()
+        shell: bash
+        run: |
+          git config user.name diag-bot; git config user.email diag@users.noreply.github.com
+          git checkout --orphan diag-tmp; git rm -r --cached . -q; mkdir -p diag-out; cp diag-summary.txt diag-out/; cp diag-format.log diag-out/ 2>/dev/null || true
+          git add -f diag-out; git commit -q -m "diag ${{ github.sha }}"; git push -f origin HEAD:diag-results
