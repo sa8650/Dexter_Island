@@ -5,6 +5,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
+using DesktopControlCenter.App.Themes;
 using DesktopControlCenter.App.ViewModels;
 using DesktopControlCenter.App.Views;
 using DesktopControlCenter.Core.Interfaces;
@@ -109,7 +110,7 @@ public partial class MainWindow : Window, TrayIconHandle
         _viewModel.CollapseRequested += (_, _) => AnimateTo(expanded: false);
         _viewModel.HideRequested += (_, _) => HideToTray();
         _viewModel.ExitRequested += (_, _) => RequestExit();
-        _viewModel.ThemeChanged += (_, theme) => Themes.ThemeManager.Apply(theme);
+        _viewModel.ThemeChanged += (_, theme) => ThemeManager.Apply(theme);
 
         _hotkeys.HotkeyPressed += OnHotkeyPressed;
         _instanceGuard.SecondInstanceAttempted += OnSecondInstanceAttempted;

@@ -128,7 +128,7 @@
 
         <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center"
                     Visibility="{Binding HasNoEntries, Converter={StaticResource BoolToVisibility}}">
-          <TextBlock Style="{StaticResource Text.Body}" HorizontalAlignment="Center">
+          <TextBlock HorizontalAlignment="Center">
             <TextBlock.Style>
               <Style BasedOn="{StaticResource Text.Body}" TargetType="TextBlock">
                 <Setter Property="Text" Value="Nothing captured yet" />
@@ -140,8 +140,7 @@
               </Style>
             </TextBlock.Style>
           </TextBlock>
-          <TextBlock Style="{StaticResource Text.Caption}" Margin="0,4,0,0" TextAlignment="Center" MaxWidth="250"
-                     TextWrapping="Wrap">
+          <TextBlock Margin="0,4,0,0" TextAlignment="Center" MaxWidth="250" TextWrapping="Wrap">
             <TextBlock.Style>
               <Style BasedOn="{StaticResource Text.Caption}" TargetType="TextBlock">
                 <Setter Property="Text" Value="Turn on capture and copy some text; it will appear here." />

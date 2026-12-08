@@ -115,7 +115,7 @@
                         AutomationProperties.Name="Mark task complete" />
 
               <StackPanel Grid.Column="1" Margin="8,0" VerticalAlignment="Center">
-                <TextBlock Style="{StaticResource Text.Body}" Text="{Binding Title}">
+                <TextBlock Text="{Binding Title}">
                   <TextBlock.Style>
                     <Style BasedOn="{StaticResource Text.Body}" TargetType="TextBlock">
                       <Style.Triggers>
