@@ -8,6 +8,12 @@
   #define AppVersion "0.0.0"
 #endif
 
+; Windows file-version resources are strictly numeric, so a pre-release suffix
+; such as "-rc.1" is stripped for VersionInfoVersion only.
+#ifndef AppVersionNumeric
+  #define AppVersionNumeric "0.0.0"
+#endif
+
 #ifndef SourceDir
   #define SourceDir "..\artifacts\publish"
 #endif
@@ -30,7 +36,7 @@ AppPublisher={#AppPublisher}
 AppPublisherURL={#ProjectUrl}
 AppSupportURL={#ProjectUrl}/issues
 AppUpdatesURL={#ProjectUrl}/releases
-VersionInfoVersion={#AppVersion}
+VersionInfoVersion={#AppVersionNumeric}
 VersionInfoProductName={#AppName}
 VersionInfoDescription={#AppName} installer
 DefaultDirName={autopf}\{#AppName}

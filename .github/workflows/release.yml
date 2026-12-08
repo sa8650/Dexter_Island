@@ -155,6 +155,18 @@ jobs:
         run: |
           ./scripts/package.ps1 -Version '${{ needs.portable.outputs.version }}' -PublishDirectory 'artifacts/publish' -BuildInstaller
 
+      - name: Show installer build log
+        if: always()
+        shell: pwsh
+        run: |
+          $log = 'artifacts/release/installer-build.log'
+          if (Test-Path $log) {
+            Write-Host '--- installer-build.log ---'
+            Get-Content $log | Select-Object -Last 60
+          } else {
+            Write-Host 'No installer build log was produced.'
+          }
+
       - name: Upload installer artifact
         uses: actions/upload-artifact@v4
         with:

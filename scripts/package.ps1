@@ -98,14 +98,22 @@ application makes no network requests.
             $issPath = Join-Path $PSScriptRoot 'installer.iss'
             $installerPath = Join-Path $OutputDirectory "DesktopControlCenter-$Version-setup.exe"
 
-            & $iscc `
+            # Windows version resources reject pre-release suffixes.
+            $numericVersion = ($Version -split '-')[0]
+
+            $isccOutput = & $iscc `
                 "/DAppVersion=$Version" `
+                "/DAppVersionNumeric=$numericVersion" `
                 "/DSourceDir=$((Resolve-Path $PublishDirectory).Path)" `
                 "/DOutputDir=$((Resolve-Path $OutputDirectory).Path)" `
-                $issPath
+                $issPath 2>&1
+            $isccExit = $LASTEXITCODE
+            $isccOutput | ForEach-Object { Write-Host "    $_" }
 
-            if ($LASTEXITCODE -ne 0) {
-                Write-Warning "ISCC exited with code $LASTEXITCODE. The portable ZIP is still valid."
+            Set-Content -Path (Join-Path $OutputDirectory 'installer-build.log') -Value $isccOutput -Encoding utf8
+
+            if ($isccExit -ne 0) {
+                Write-Warning "ISCC exited with code $isccExit. The portable ZIP is still valid."
             }
             elseif (Test-Path $installerPath) {
                 $installerProduced = $true
