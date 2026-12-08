@@ -1,0 +1,76 @@
+name: dependency-probe
+
+# Temporary workflow used during initial development to discover the exact
+# .NET SDK and NuGet package versions available on the GitHub Windows runner.
+# It is removed once Directory.Packages.props is pinned.
+
+on:
+  push:
+    paths:
+      - '.github/workflows/probe.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install .NET 10 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Report SDK and runtime
+        shell: pwsh
+        run: |
+          Write-Host "=== dotnet --version ==="
+          dotnet --version
+          Write-Host "=== dotnet --list-sdks ==="
+          dotnet --list-sdks
+          Write-Host "=== dotnet --list-runtimes ==="
+          dotnet --list-runtimes
+
+      - name: Probe packages
+        shell: pwsh
+        run: |
+          $packages = @(
+            'CommunityToolkit.Mvvm',
+            'Microsoft.Extensions.Hosting',
+            'Microsoft.Extensions.DependencyInjection',
+            'Microsoft.Extensions.Logging',
+            'Microsoft.Data.Sqlite',
+            'Serilog',
+            'Serilog.Extensions.Hosting',
+            'Serilog.Settings.Configuration',
+            'Serilog.Sinks.File',
+            'Serilog.Sinks.Debug',
+            'H.NotifyIcon.Wpf',
+            'System.Diagnostics.PerformanceCounter',
+            'xunit',
+            'xunit.runner.visualstudio',
+            'Microsoft.NET.Test.Sdk',
+            'FluentAssertions',
+            'NSubstitute',
+            'coverlet.collector',
+            'coverlet.msbuild'
+          )
+          foreach ($p in $packages) {
+            $json = dotnet package search $p --exact-match --format json 2>&1 | Out-String
+            try {
+              $parsed = $json | ConvertFrom-Json
+              $hit = $parsed.searchResult[0].packages | Where-Object { $_.id -eq $p } | Select-Object -First 1
+              if ($hit) {
+                Write-Host ("PKG {0} => {1}" -f $p, $hit.latestVersion)
+              } else {
+                Write-Host ("PKG {0} => NOT-FOUND" -f $p)
+                $parsed.searchResult[0].packages | Select-Object -First 3 | ForEach-Object { Write-Host ("    candidate: " + $_.id + " " + $_.latestVersion) }
+              }
+            } catch {
+              Write-Host ("PKG {0} => PARSE-ERROR" -f $p)
+              Write-Host $json
+            }
+          }
