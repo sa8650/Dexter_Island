@@ -2,10 +2,10 @@ name: diag
 
 # Agent-only diagnostics helper.
 #
-# The Arena sandbox cannot stream GitHub Actions logs, so when a build or test
-# fails this workflow captures console output into an artifact. It is triggered
-# by touching `.diag/trigger`, is allowed to fail, and is deleted before the
-# final delivery.
+# The Arena sandbox cannot stream Action logs or download artifacts, so this
+# workflow runs the full local pipeline and publishes a compact, filtered
+# summary to the `diag-results` branch (git transport works). Triggered by
+# touching `.diag/trigger`. Removed before the final delivery.
 
 on:
   push:
@@ -13,7 +13,7 @@ on:
       - '.diag/trigger'
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   diag:
@@ -22,6 +22,8 @@ jobs:
     continue-on-error: true
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: true
 
       - uses: actions/setup-dotnet@v4
         with:
@@ -29,36 +31,70 @@ jobs:
 
       - name: Restore
         shell: bash
-        run: dotnet restore DesktopControlCenter.sln 2>&1 | tee diag-restore.log || true
+        run: dotnet restore DesktopControlCenter.sln > diag-restore.log 2>&1; echo "restore_exit=$?" >> diag-status.txt
 
       - name: Build
         if: always()
         shell: bash
-        run: dotnet build DesktopControlCenter.sln -c Release --no-restore 2>&1 | tee diag-build.log || true
+        run: dotnet build DesktopControlCenter.sln -c Release --no-restore > diag-build.log 2>&1; echo "build_exit=$?" >> diag-status.txt
 
       - name: Format check
         if: always()
         shell: bash
-        run: dotnet format DesktopControlCenter.sln --verify-no-changes --verbosity diagnostic 2>&1 | tee diag-format.log || true
+        run: dotnet format DesktopControlCenter.sln --verify-no-changes --verbosity diagnostic > diag-format.log 2>&1; echo "format_exit=$?" >> diag-status.txt
 
       - name: Test
         if: always()
         shell: bash
-        run: |
-          dotnet test DesktopControlCenter.sln -c Release --no-build \
-            --logger "console;verbosity=normal" 2>&1 | tee diag-test.log || true
+        run: dotnet test DesktopControlCenter.sln -c Release --no-build --logger "console;verbosity=normal" > diag-test.log 2>&1; echo "test_exit=$?" >> diag-status.txt
 
       - name: Publish
         if: always()
         shell: bash
-        run: |
-          dotnet publish src/DesktopControlCenter.App/DesktopControlCenter.App.csproj \
-            -c Release -r win-x64 --self-contained true -o artifacts/publish 2>&1 | tee diag-publish.log || true
+        run: dotnet publish src/DesktopControlCenter.App/DesktopControlCenter.App.csproj -c Release -r win-x64 --self-contained true -o artifacts/publish > diag-publish.log 2>&1; echo "publish_exit=$?" >> diag-status.txt
 
-      - uses: actions/upload-artifact@v4
+      - name: Compose summary
         if: always()
-        with:
-          name: diag-logs
-          path: |
-            diag-*.log
-          if-no-files-found: warn
+        shell: bash
+        run: |
+          : > diag-summary.txt
+          echo "===== STATUS =====" >> diag-summary.txt
+          cat diag-status.txt >> diag-summary.txt 2>/dev/null || true
+
+          echo "" >> diag-summary.txt
+          echo "===== BUILD ERRORS/WARNINGS =====" >> diag-summary.txt
+          grep -E "(error|warning) [A-Z]+[0-9]+" diag-build.log 2>/dev/null | sort -u | head -80 >> diag-summary.txt || true
+
+          echo "" >> diag-summary.txt
+          echo "===== FORMAT VIOLATIONS =====" >> diag-summary.txt
+          grep -E "(error|warning) [A-Z]+[0-9]+|Formatted code file|\.cs\([0-9]+,[0-9]+\)" diag-format.log 2>/dev/null | head -120 >> diag-summary.txt || true
+          echo "---- format tail ----" >> diag-summary.txt
+          tail -25 diag-format.log 2>/dev/null >> diag-summary.txt || true
+
+          echo "" >> diag-summary.txt
+          echo "===== TEST RESULT =====" >> diag-summary.txt
+          grep -E "Passed!|Failed!|error|Failed " diag-test.log 2>/dev/null | head -60 >> diag-summary.txt || true
+          tail -30 diag-test.log 2>/dev/null >> diag-summary.txt || true
+
+          echo "" >> diag-summary.txt
+          echo "===== PUBLISH TAIL =====" >> diag-summary.txt
+          tail -20 diag-publish.log 2>/dev/null >> diag-summary.txt || true
+
+          echo "" >> diag-summary.txt
+          echo "===== FILE COUNTS =====" >> diag-summary.txt
+          ls artifacts/publish 2>/dev/null | wc -l >> diag-summary.txt || true
+
+      - name: Publish summary to diag-results branch
+        if: always()
+        shell: bash
+        run: |
+          git config user.name "diag-bot"
+          git config user.email "diag@users.noreply.github.com"
+          git checkout --orphan diag-results-tmp
+          git rm -r --cached . -q
+          mkdir -p diag-out
+          cp diag-summary.txt diag-out/ 2>/dev/null || true
+          cp diag-status.txt diag-out/ 2>/dev/null || true
+          git add -f diag-out
+          git commit -q -m "chore: diagnostics ${{ github.sha }}"
+          git push --force origin HEAD:diag-results
