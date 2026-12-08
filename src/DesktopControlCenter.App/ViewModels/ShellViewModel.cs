@@ -6,6 +6,7 @@ using DesktopControlCenter.Core.Common;
 using DesktopControlCenter.Core.Interfaces;
 using DesktopControlCenter.Core.Models;
 using Microsoft.Extensions.Logging;
+using ThemeMode = DesktopControlCenter.Core.Models.ThemeMode;
 
 namespace DesktopControlCenter.App.ViewModels;
 
@@ -52,7 +53,7 @@ public sealed partial class ShellViewModel : ViewModelBase
 {
     private readonly ISettingsService _settings;
     private readonly IThemeWatcher _themeWatcher;
-    private readonly SystemMonitor.ViewModels.OverviewViewModel _overview;
+    private readonly Destinations.OverviewViewModel _overview;
     private readonly LauncherViewModel _launcher;
     private readonly NotesViewModel _notes;
     private readonly TasksViewModel _tasks;
@@ -74,7 +75,7 @@ public sealed partial class ShellViewModel : ViewModelBase
     public ShellViewModel(
         ISettingsService settings,
         IThemeWatcher themeWatcher,
-        SystemMonitor.ViewModels.OverviewViewModel overview,
+        Destinations.OverviewViewModel overview,
         LauncherViewModel launcher,
         NotesViewModel notes,
         TasksViewModel tasks,

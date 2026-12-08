@@ -5,6 +5,7 @@ using DesktopControlCenter.Core.Interfaces;
 using DesktopControlCenter.Core.Models;
 using DesktopControlCenter.SystemMonitor.Services;
 using Microsoft.Extensions.Logging;
+using ThemeMode = DesktopControlCenter.Core.Models.ThemeMode;
 
 namespace DesktopControlCenter.App.ViewModels.Destinations;
 

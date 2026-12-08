@@ -58,18 +58,19 @@ public static class LauncherSearch
             return MatchQuality.Prefix;
         }
 
-        if (item.Name.Contains(term, StringComparison.OrdinalIgnoreCase))
-        {
-            return MatchQuality.Contains;
-        }
-
-        // Word-boundary match: "co" should find "Visual Studio Code".
+        // Word-boundary match ranks above a mid-word substring match, so "code"
+        // finds "Visual Studio Code" ahead of "barcode".
         foreach (string word in item.Name.Split(' ', StringSplitOptions.RemoveEmptyEntries))
         {
             if (word.StartsWith(term, StringComparison.OrdinalIgnoreCase))
             {
                 return MatchQuality.Word;
             }
+        }
+
+        if (item.Name.Contains(term, StringComparison.OrdinalIgnoreCase))
+        {
+            return MatchQuality.Contains;
         }
 
         if (item.Target.Contains(term, StringComparison.OrdinalIgnoreCase))

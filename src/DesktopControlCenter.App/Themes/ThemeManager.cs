@@ -1,5 +1,6 @@
 using System.Windows;
 using DesktopControlCenter.Core.Models;
+using ThemeMode = DesktopControlCenter.Core.Models.ThemeMode;
 
 namespace DesktopControlCenter.App.Themes;
 

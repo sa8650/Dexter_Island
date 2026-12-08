@@ -185,12 +185,23 @@ public sealed class LauncherTests
     private static LauncherService CreateService(ILauncherRepository? repository = null, IProcessLauncher? launcher = null)
     {
         ILauncherRepository repo = repository ?? Substitute.For<ILauncherRepository>();
-        repo.GetFavoritesAsync(Arg.Any<CancellationToken>()).Returns([]);
-        repo.GetRecentAsync(Arg.Any<int>(), Arg.Any<CancellationToken>()).Returns([]);
-        repo.GetCustomShortcutsAsync(Arg.Any<CancellationToken>()).Returns([]);
+        repo.GetFavoritesAsync(Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<IReadOnlyList<LauncherItem>>([]));
+        repo.GetRecentAsync(Arg.Any<int>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<IReadOnlyList<LauncherItem>>([]));
+        repo.GetCustomShortcutsAsync(Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<IReadOnlyList<CustomShortcut>>([]));
+        repo.AddCustomShortcutAsync(Arg.Any<CustomShortcut>(), Arg.Any<CancellationToken>())
+            .Returns(call => Task.FromResult(call.Arg<CustomShortcut>()));
+        repo.SetFavoriteAsync(Arg.Any<LauncherItem>(), Arg.Any<bool>(), Arg.Any<CancellationToken>())
+            .Returns(Task.CompletedTask);
+        repo.RecordLaunchAsync(Arg.Any<LauncherItem>(), Arg.Any<CancellationToken>())
+            .Returns(Task.CompletedTask);
 
         ISettingsService settings = Substitute.For<ISettingsService>();
         settings.Current.Returns(new AppSettings());
+        settings.SaveAsync(Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult(OperationResult.Ok()));
 
         return new LauncherService(
             new ShortcutIndex(NullLogger<ShortcutIndex>.Instance),

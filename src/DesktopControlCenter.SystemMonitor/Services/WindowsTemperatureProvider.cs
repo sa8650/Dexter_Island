@@ -110,7 +110,7 @@ public sealed class WindowsTemperatureProvider : ITemperatureProvider
     /// <summary>Rejects physically implausible sensor readings and error sentinels.</summary>
     /// <param name="celsius">Candidate temperature.</param>
     public static bool IsPlausible(double celsius) =>
-        !double.IsNaN(celsius) && celsius is > -20 and < 130;
+        !double.IsNaN(celsius) && celsius is > -20 and < 110;
 
     private void Probe()
     {
