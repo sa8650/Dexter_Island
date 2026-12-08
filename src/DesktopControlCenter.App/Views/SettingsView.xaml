@@ -1,11 +1,7 @@
 <UserControl x:Class="DesktopControlCenter.App.Views.SettingsView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:local="clr-namespace:DesktopControlCenter.Core.Models;assembly=DesktopControlCenter.Core"
-             xmlns:converters="clr-namespace:DesktopControlCenter.App.Converters">
-  <UserControl.Resources>
-    <converters:BoolToVisibilityConverter x:Key="BoolToVisibility" />
-  </UserControl.Resources>
+             xmlns:local="clr-namespace:DesktopControlCenter.Core.Models;assembly=DesktopControlCenter.Core">
 
   <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="16,14">
     <StackPanel>

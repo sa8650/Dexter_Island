@@ -39,23 +39,29 @@ public sealed partial class XamlBindingTests
     }
 
     [Fact]
-    public void EveryConverterKey_IsDefinedInTheSameFile()
+    public void EveryConverterKey_IsDeclaredSomewhere()
     {
-        // Views declare their converters locally rather than relying on the
-        // application dictionary, so a converter used without a declaration is
-        // always a bug.
+        // Converters are declared once in App.xaml and resolved globally, so a
+        // missing declaration would only surface as a silent no-op at runtime.
+        HashSet<string> declared = [.. XamlFiles()
+            .SelectMany(file => ConverterDeclaration().Matches(File.ReadAllText(file)))
+            .Select(m => m.Groups["key"].Value)];
+
+        List<string> missing = [];
         foreach (string file in XamlFiles())
         {
-            string text = File.ReadAllText(file);
-            HashSet<string> local = [.. ConverterDeclaration().Matches(text).Select(m => m.Groups["key"].Value)];
-            IEnumerable<string> used = ConverterReference().Matches(text)
-                .Select(m => m.Groups["key"].Value)
-                .Where(k => !local.Contains(k) && !k.Contains('.', StringComparison.Ordinal));
-
-            Assert.True(
-                !used.Any(),
-                $"{Path.GetFileName(file)} uses undeclared converter(s): {string.Join(", ", used.Distinct())}");
+            foreach (string key in ConverterReference().Matches(File.ReadAllText(file))
+                         .Select(m => m.Groups["key"].Value)
+                         .Where(k => !k.Contains('.', StringComparison.Ordinal)))
+            {
+                if (!declared.Contains(key))
+                {
+                    missing.Add($"{Path.GetFileName(file)} -> {key}");
+                }
+            }
         }
+
+        Assert.True(missing.Count == 0, "Undeclared converters:\n  " + string.Join("\n  ", missing.Distinct()));
     }
 
     [Fact]
@@ -96,7 +102,11 @@ public sealed partial class XamlBindingTests
             string codeBehind = file + ".cs";
 
             Assert.True(File.Exists(codeBehind), $"{Path.GetFileName(file)} has no code-behind file.");
-            Assert.Contains(className, File.ReadAllText(codeBehind), StringComparison.Ordinal);
+
+            // App.xaml maps to App.xaml.cs, whose class is declared as `App` inside
+            // the DesktopControlCenter.App namespace; compare the simple type name.
+            string simpleName = className[(className.LastIndexOf('.') + 1)..];
+            Assert.Contains(simpleName, File.ReadAllText(codeBehind), StringComparison.Ordinal);
         }
     }
 
