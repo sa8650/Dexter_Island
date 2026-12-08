@@ -9,6 +9,7 @@ on:
   push:
     branches:
       - main
+      - 'arena/**'
   pull_request:
     branches:
       - main
@@ -107,12 +108,34 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
+      - name: Generate coverage report
+        if: always()
+        shell: pwsh
+        run: |
+          dotnet tool install --global dotnet-reportgenerator-globaltool --version 5.4.5
+          $env:PATH = "$env:PATH;$env:USERPROFILE\.dotnet\tools"
+          reportgenerator `
+            "-reports:artifacts/test-results/**/coverage.cobertura.xml" `
+            "-targetdir:artifacts/coverage" `
+            "-reporttypes:Html;TextSummary;MarkdownSummaryGithub" `
+            "-assemblyfilters:+DesktopControlCenter*"
+
+          if (Test-Path artifacts/coverage/Summary.txt) {
+            Get-Content artifacts/coverage/Summary.txt | Select-Object -First 14
+          }
+
+          if (Test-Path artifacts/coverage/SummaryGithub.md) {
+            Get-Content artifacts/coverage/SummaryGithub.md >> $env:GITHUB_STEP_SUMMARY
+          }
+
       - name: Upload coverage report
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: coverage
-          path: '**/coverage.cobertura.xml'
+          path: |
+            **/coverage.cobertura.xml
+            artifacts/coverage/**
           if-no-files-found: warn
           retention-days: 14
 

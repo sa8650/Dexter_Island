@@ -25,9 +25,14 @@ overstated anywhere else.
 
 - The solution restores, formats, builds with warnings as errors, and publishes on
   a clean Windows Server 2025 runner.
-- 190 unit tests pass across six suites, covering models, storage, productivity
+- 215 unit tests pass across six suites, covering models, storage, productivity
   logic, metric arithmetic and launch validation.
-- The published output contains a runnable `DesktopControlCenter.exe`.
+- Overall line coverage is 42.4 %; `Core` (the referenced-by-everything model and
+  validation layer) is at 83.5 %.
+- The published output contains a runnable `DesktopControlCenter.exe` (201 KB
+  assembly, 297 files, self-contained).
+- A static XAML audit verifies that every `{StaticResource}` key and converter
+  reference resolves, and that every view has a matching code-behind class.
 - Design-system resource dictionaries load and contain the keys the views require.
 
 **Not verified**

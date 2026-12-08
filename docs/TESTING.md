@@ -38,6 +38,39 @@ dotnet test DesktopControlCenter.sln --collect "XPlat Code Coverage"
 | `Launcher.Tests` | Search filtering and ranking, favourites, shortcut validation, invalid and script paths rejected, launch request validation, index bounding |
 | `App.Tests` | Service graph construction and registration, settings load, startup and shutdown ordering, navigation state machine, design-system resource completeness |
 
+## Current results
+
+Measured on the Windows CI runner (merge of all six reports, 2026-12-08):
+
+| Suite | Tests | Result |
+| --- | --- | --- |
+| `Core.Tests` | 80 | pass |
+| `Productivity.Tests` | 44 | pass |
+| `App.Tests` | 39 | pass |
+| `Infrastructure.Tests` | 20 | pass |
+| `SystemMonitor.Tests` | 18 | pass |
+| `Launcher.Tests` | 14 | pass |
+| **Total** | **215** | **all pass** |
+
+Coverage over the six product assemblies: **42.4 % lines** (2 020 / 4 759),
+**35.3 % branches** (679 / 1 921), **45 % methods**.
+
+| Assembly | Line coverage |
+| --- | --- |
+| `DesktopControlCenter.Core` | 83.5 % |
+| `DesktopControlCenter.Infrastructure` | 53.8 % |
+| `DesktopControlCenter.Productivity` | 50.9 % |
+| `DesktopControlCenter.SystemMonitor` | 47.1 % |
+| `DesktopControlCenter.Launcher` | 31.8 % |
+| `DesktopControlCenter` (App) | 19.3 % |
+
+The shape of those numbers is deliberate rather than accidental: the pure logic
+that users depend on (validation, search ranking, timer maths, model rules) is
+well covered, while WPF view models and Win32 wrappers are thin by design and are
+exercised by composition and XAML audits instead of unit tests. Low coverage in
+`Launcher` is mostly the Win32 shortcut-resolution path, which cannot run against
+real shell objects in a test.
+
 ## Test doubles
 
 `NSubstitute` for interfaces, hand-written fakes where behaviour matters
