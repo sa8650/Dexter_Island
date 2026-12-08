@@ -91,18 +91,19 @@ jobs:
       - name: Test
         id: test
         continue-on-error: true
-        run: >
-          dotnet test DesktopControlCenter.sln
-          --configuration $env:CONFIGURATION
-          --no-build
-          --logger "trx;LogFileName=results.trx"
-          --results-directory artifacts/test-results
-          --collect "XPlat Code Coverage"
-          -- DataCollectionRunSettings.DataCollectors.DataCollector.Configuration.Format=cobertura
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path artifacts/test-results | Out-Null
+          dotnet test DesktopControlCenter.sln `
+            --configuration $env:CONFIGURATION `
+            --no-build `
+            --logger "trx;LogFileName=results.trx" `
+            --results-directory artifacts/test-results `
+            --collect "XPlat Code Coverage" `
+            -- DataCollectionRunSettings.DataCollectors.DataCollector.Configuration.Format=cobertura `
+            2>&1 | Tee-Object -FilePath artifacts/test-results/test-output.log
+          exit $LASTEXITCODE
 
-      # A failed test run must be readable from the pull request itself, not only
-      # from a log file. The TRX is parsed into annotations so the failing test
-      # name and the assertion message appear on the check run.
       - name: Report failing tests
         if: steps.test.outcome == 'failure'
         shell: pwsh
@@ -131,7 +132,25 @@ jobs:
           }
 
           if ($failed.Count -eq 0) {
+            # No failing test result means the run itself broke: a crashed test
+            # host, an adapter that did not load, or a project with no tests. The
+            # console log is the only source for that, so surface its tail.
             Write-Host "::error::The test step failed but produced no failing test results."
+
+            $log = "artifacts/test-results/test-output.log"
+            if (Test-Path $log) {
+              $tail = (Get-Content $log -Tail 60) -join ' | '
+              $tail = $tail -replace '%','%25' -replace '\r',' ' -replace '\n',' '
+              if ($tail.Length -gt 3500) { $tail = $tail.Substring($tail.Length - 3500) }
+              Write-Host "::error title=dotnet test output::$tail"
+            }
+
+            Get-ChildItem -Path artifacts/test-results -Filter *.trx -Recurse | ForEach-Object {
+              [xml]$trx = Get-Content $_.FullName
+              $outcome = $trx.TestRun.ResultSummary.outcome
+              $total = $trx.TestRun.ResultSummary.Counters.total
+              Write-Host "::warning file=$($_.Name)::outcome=$outcome total=$total"
+            }
           }
 
           exit 1
