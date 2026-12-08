@@ -241,7 +241,7 @@ public sealed partial class LayoutRegressionTests
         XDocument cards = XDocument.Load(Path.Combine(AppRoot, "Themes", "Components", "Cards.xaml"));
 
         XElement pageStyle = cards.Descendants()
-            .Single(e => (string?)e.Attribute(XName.Get("Key", ClearXaml)) == "ScrollViewer.Page");
+            .Single(e => (string?)e.Attribute(ClearXaml + "Key") == "ScrollViewer.Page");
 
         Assert.Contains(
             pageStyle.Descendants(),
