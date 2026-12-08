@@ -8,7 +8,7 @@ namespace DesktopControlCenter.App.Controls;
 /// rows and sizing every child to the available width.
 /// </summary>
 /// <remarks>
-/// This exists because neither <see cref="WrapPanel"/> nor <see cref="UniformGrid"/>
+/// This exists because neither <see cref="WrapPanel"/> nor <c>UniformGrid</c>
 /// can do what a dashboard needs: WrapPanel gives children their desired width, so
 /// fixed-width cards overflow a narrow panel, and UniformGrid cannot wrap. This
 /// panel measures nothing to a fixed width — a card always fills its share of the

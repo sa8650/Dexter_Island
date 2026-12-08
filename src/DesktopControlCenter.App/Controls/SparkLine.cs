@@ -142,6 +142,9 @@ public sealed class SparkLine : FrameworkElement
     }
 
     private static object CoerceCapacity(DependencyObject d, object baseValue) =>
+        Coerce(baseValue);
+
+    private static int Coerce(object baseValue) =>
         baseValue is int capacity ? Math.Clamp(capacity, 2, 600) : 90;
 
     private static void OnValueChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)

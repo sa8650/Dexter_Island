@@ -242,7 +242,7 @@ public sealed partial class LayoutRegressionTests
 
         // Exactly two horizontal scroll viewers: the module strip and the
         // productivity tabs. Both must permit scrolling rather than clip.
-        int horizontal = HorizontalScrollViewer().Matches(xaml).Count;
+        int horizontal = HorizontalScrollViewer().Count(xaml);
 
         Assert.Equal(2, horizontal);
     }

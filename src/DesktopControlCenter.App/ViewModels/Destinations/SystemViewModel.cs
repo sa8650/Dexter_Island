@@ -32,9 +32,6 @@ public sealed partial class SystemViewModel : ViewModels.ViewModelBase
         _source.PropertyChanged += OnSourceChanged;
     }
 
-    /// <summary>Raised when a new CPU history is available for the graph.</summary>
-    public event EventHandler<IReadOnlyList<double>>? HistoryUpdated;
-
     /// <summary>Storage volumes, shared with the Home dashboard.</summary>
     public ObservableCollection<DiskRowViewModel> Disks => _source.Disks;
 
