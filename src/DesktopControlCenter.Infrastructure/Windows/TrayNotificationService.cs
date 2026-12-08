@@ -16,12 +16,12 @@ namespace DesktopControlCenter.Infrastructure.Windows;
 public sealed class TrayNotificationService : INotificationService
 {
     private readonly ILogger<TrayNotificationService> _logger;
-    private readonly Func<TrayIconHandle?> _trayIconAccessor;
+    private readonly Func<ITrayIconHandle?> _trayIconAccessor;
 
     /// <summary>Creates the service.</summary>
     /// <param name="trayIconAccessor">Accessor returning the live tray icon, or null before it exists.</param>
     /// <param name="logger">Logger for diagnostics.</param>
-    public TrayNotificationService(Func<TrayIconHandle?> trayIconAccessor, ILogger<TrayNotificationService> logger)
+    public TrayNotificationService(Func<ITrayIconHandle?> trayIconAccessor, ILogger<TrayNotificationService> logger)
     {
         _trayIconAccessor = trayIconAccessor ?? throw new ArgumentNullException(nameof(trayIconAccessor));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
@@ -38,7 +38,7 @@ public sealed class TrayNotificationService : INotificationService
             return;
         }
 
-        TrayIconHandle? icon = _trayIconAccessor();
+        ITrayIconHandle? icon = _trayIconAccessor();
         if (icon is null)
         {
             _logger.LogInformation("Notification suppressed because the tray icon is not available.");
@@ -60,7 +60,7 @@ public sealed class TrayNotificationService : INotificationService
 }
 
 /// <summary>Abstraction over the tray icon so the notification service stays testable.</summary>
-public interface TrayIconHandle
+public interface ITrayIconHandle
 {
     /// <summary>Shows a balloon tip.</summary>
     /// <param name="title">Title line.</param>

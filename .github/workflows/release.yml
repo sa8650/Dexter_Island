@@ -1,0 +1,220 @@
+name: release
+
+# Tag-driven release. Push a tag like v1.2.0 to produce:
+#   * DesktopControlCenter-<version>-win-x64.zip   (portable, always produced)
+#   * DesktopControlCenter-<version>-setup.exe     (Inno Setup, best effort)
+#   * SHA256SUMS.txt
+# All three are attached to the GitHub Release for that tag.
+#
+# The portable ZIP is built first and uploaded independently so an installer
+# failure can never prevent users from getting a working build.
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      draft:
+        description: 'Create the release as a draft'
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: true
+  CONFIGURATION: Release
+  RUNTIME: win-x64
+
+jobs:
+  portable:
+    name: Build portable package
+    runs-on: windows-2025
+    timeout-minutes: 45
+    outputs:
+      version: ${{ steps.version.outputs.semver }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+          cache: true
+          cache-dependency-path: '**/Directory.Packages.props'
+
+      - name: Determine version
+        id: version
+        shell: pwsh
+        run: |
+          if ($env:GITHUB_REF -like 'refs/tags/v*') {
+            $version = $env:GITHUB_REF -replace '^refs/tags/v', ''
+          } else {
+            $version = '0.0.0-dev'
+          }
+          if ($version -notmatch '^\d+\.\d+\.\d+(-[0-9A-Za-z.\-]+)?$') {
+            throw "Tag '$version' is not a semantic version (expected v1.2.3)."
+          }
+          Write-Host "Releasing version $version"
+          "semver=$version" >> $env:GITHUB_OUTPUT
+
+      - name: Restore
+        run: dotnet restore DesktopControlCenter.sln
+
+      - name: Build
+        run: dotnet build DesktopControlCenter.sln --configuration $env:CONFIGURATION --no-restore --warnaserror
+
+      - name: Test before packaging
+        run: dotnet test DesktopControlCenter.sln --configuration $env:CONFIGURATION --no-build --logger "trx;LogFileName=release.trx"
+
+      - name: Publish
+        shell: pwsh
+        run: |
+          dotnet publish src/DesktopControlCenter.App/DesktopControlCenter.App.csproj `
+            --configuration $env:CONFIGURATION `
+            --runtime $env:RUNTIME `
+            --self-contained true `
+            --output artifacts/publish `
+            -p:Version=${{ steps.version.outputs.semver }} `
+            -p:AssemblyVersion=${{ steps.version.outputs.semver }} `
+            -p:FileVersion=${{ steps.version.outputs.semver }}
+          if ($LASTEXITCODE -ne 0) { throw 'Publish failed.' }
+
+      - name: Assemble portable folder
+        shell: pwsh
+        run: |
+          ./scripts/package.ps1 -Version '${{ steps.version.outputs.semver }}' -PublishDirectory 'artifacts/publish' -SkipInstaller
+
+      - name: Upload portable ZIP artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: portable-zip
+          path: artifacts/release/*.zip
+          if-no-files-found: error
+
+  installer:
+    name: Build installer
+    needs: portable
+    runs-on: windows-2025
+    timeout-minutes: 30
+    # A packaging problem must not cancel the release: the workflow continues
+    # and the portable ZIP is published on its own.
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+          cache: true
+          cache-dependency-path: '**/Directory.Packages.props'
+
+      - name: Restore and publish
+        shell: pwsh
+        run: |
+          dotnet restore DesktopControlCenter.sln
+          dotnet publish src/DesktopControlCenter.App/DesktopControlCenter.App.csproj `
+            --configuration $env:CONFIGURATION `
+            --runtime $env:RUNTIME `
+            --self-contained true `
+            --output artifacts/publish `
+            -p:Version=${{ needs.portable.outputs.version }}
+          if ($LASTEXITCODE -ne 0) { throw 'Publish failed.' }
+
+      - name: Install Inno Setup
+        shell: pwsh
+        run: |
+          $iscc = 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe'
+          if (-not (Test-Path $iscc)) {
+            choco install innosetup --no-progress -y
+          }
+          if (-not (Test-Path $iscc)) { throw 'Inno Setup compiler was not found.' }
+          Write-Host "Using $iscc"
+
+      - name: Build installer
+        shell: pwsh
+        run: |
+          ./scripts/package.ps1 -Version '${{ needs.portable.outputs.version }}' -PublishDirectory 'artifacts/publish' -BuildInstaller
+
+      - name: Upload installer artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: installer
+          path: artifacts/release/*.exe
+          if-no-files-found: warn
+
+  publish-release:
+    name: Publish GitHub release
+    needs: [portable, installer]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Download packaged artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts/release
+          merge-multiple: true
+
+      - name: Generate checksums
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd artifacts/release
+          if [ -z "$(ls -A)" ]; then
+            echo "::error::No release artifacts were produced."
+            exit 1
+          fi
+          sha256sum * > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Prepare release notes
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="${{ needs.portable.outputs.version }}"
+          {
+            echo "## Desktop Control Center $version"
+            echo
+            if [ -f "docs/RELEASES.md" ]; then
+              awk '/^## Changelog/{flag=1; next} /^## /{flag=0} flag' docs/RELEASES.md | head -60
+            fi
+            echo
+            echo "### Downloads"
+            echo
+            echo "- **Portable ZIP** - extract anywhere and run \`DesktopControlCenter.exe\`. No installation, no admin rights."
+            echo "- **Installer** - per-user install, no elevation required (when included in this release)."
+            echo
+            echo "### Requirements"
+            echo
+            echo "- Windows 10 22H2 or Windows 11, x64"
+            echo "- No .NET runtime required (self-contained)"
+            echo "- Fully offline: no account, no telemetry, no network calls"
+            echo
+            echo "Verify downloads with \`SHA256SUMS.txt\`."
+          } > RELEASE_NOTES.md
+          cat RELEASE_NOTES.md
+
+      - name: Create release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: Desktop Control Center ${{ needs.portable.outputs.version }}
+          tag_name: ${{ github.ref_name }}
+          body_path: RELEASE_NOTES.md
+          draft: ${{ github.event_name == 'workflow_dispatch' && inputs.draft }}
+          prerelease: ${{ contains(needs.portable.outputs.version, '-') }}
+          files: |
+            artifacts/release/*.zip
+            artifacts/release/*.exe
+            artifacts/release/SHA256SUMS.txt
+          fail_on_unmatched_files: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

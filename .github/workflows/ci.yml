@@ -1,10 +1,14 @@
 name: ci
 
+# Authoritative build for Desktop Control Center.
+#
+# There is no Linux or macOS leg on purpose: the application is WPF-only and the
+# repository contains no code that is expected to build on another platform.
+
 on:
   push:
     branches:
       - main
-      - 'arena/**'
   pull_request:
     branches:
       - main
@@ -13,18 +17,20 @@ on:
 permissions:
   contents: read
 
+# A newer commit supersedes an in-flight run for the same reference.
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 env:
   DOTNET_NOLOGO: true
   DOTNET_CLI_TELEMETRY_OPTOUT: true
   DOTNET_SKIP_FIRST_TIME_EXPERIENCE: true
+  CONFIGURATION: Release
 
 jobs:
   build-test:
-    name: Build, test and publish (Windows)
+    name: Build, test and publish (Windows x64)
     runs-on: windows-2025
     timeout-minutes: 45
 
@@ -39,19 +45,53 @@ jobs:
           cache: true
           cache-dependency-path: '**/Directory.Packages.props'
 
+      - name: Report toolchain versions
+        run: |
+          dotnet --version
+          dotnet --list-sdks
+
       - name: Restore
         run: dotnet restore DesktopControlCenter.sln
 
+      - name: Validate solution structure
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+
+          $expectedProjects = @(
+            'src/DesktopControlCenter.App/DesktopControlCenter.App.csproj',
+            'src/DesktopControlCenter.Core/DesktopControlCenter.Core.csproj',
+            'src/DesktopControlCenter.Infrastructure/DesktopControlCenter.Infrastructure.csproj',
+            'src/DesktopControlCenter.SystemMonitor/DesktopControlCenter.SystemMonitor.csproj',
+            'src/DesktopControlCenter.Productivity/DesktopControlCenter.Productivity.csproj',
+            'src/DesktopControlCenter.Launcher/DesktopControlCenter.Launcher.csproj',
+            'tests/DesktopControlCenter.Core.Tests/DesktopControlCenter.Core.Tests.csproj',
+            'tests/DesktopControlCenter.Infrastructure.Tests/DesktopControlCenter.Infrastructure.Tests.csproj',
+            'tests/DesktopControlCenter.SystemMonitor.Tests/DesktopControlCenter.SystemMonitor.Tests.csproj',
+            'tests/DesktopControlCenter.Productivity.Tests/DesktopControlCenter.Productivity.Tests.csproj',
+            'tests/DesktopControlCenter.Launcher.Tests/DesktopControlCenter.Launcher.Tests.csproj',
+            'tests/DesktopControlCenter.App.Tests/DesktopControlCenter.App.Tests.csproj'
+          )
+
+          $missing = $expectedProjects | Where-Object { -not (Test-Path $_) }
+          if ($missing) { throw "Missing projects: $($missing -join ', ')" }
+
+          $sln = Get-Content DesktopControlCenter.sln -Raw
+          $notInSolution = $expectedProjects | Where-Object { $sln -notmatch [regex]::Escape($_) }
+          if ($notInSolution) { throw "Projects not referenced by the solution: $($notInSolution -join ', ')" }
+
+          Write-Host "Solution contains all $($expectedProjects.Count) expected projects."
+
       - name: Verify formatting
-        run: dotnet format DesktopControlCenter.sln --verify-no-changes --verbosity diagnostic
+        run: dotnet format DesktopControlCenter.sln --verify-no-changes --verbosity minimal
 
       - name: Build (Release)
-        run: dotnet build DesktopControlCenter.sln --configuration Release --no-restore
+        run: dotnet build DesktopControlCenter.sln --configuration $env:CONFIGURATION --no-restore --warnaserror
 
       - name: Test
         run: >
           dotnet test DesktopControlCenter.sln
-          --configuration Release
+          --configuration $env:CONFIGURATION
           --no-build
           --logger "trx;LogFileName=results.trx"
           --results-directory artifacts/test-results
@@ -65,18 +105,39 @@ jobs:
           name: test-results
           path: artifacts/test-results/**
           if-no-files-found: warn
+          retention-days: 14
 
-      - name: Publish application
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage
+          path: '**/coverage.cobertura.xml'
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Publish application (win-x64, self-contained)
         run: >
           dotnet publish src/DesktopControlCenter.App/DesktopControlCenter.App.csproj
-          --configuration Release
+          --configuration $env:CONFIGURATION
           --runtime win-x64
           --self-contained true
           --output artifacts/publish
 
+      - name: Verify published output
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $exe = 'artifacts/publish/DesktopControlCenter.exe'
+          if (-not (Test-Path $exe)) { throw "Publish did not produce $exe" }
+
+          $size = [math]::Round((Get-ChildItem artifacts/publish -Recurse | Measure-Object Length -Sum).Sum / 1MB, 1)
+          Write-Host "Published DesktopControlCenter.exe ($size MB total)."
+
       - name: Upload portable build
         uses: actions/upload-artifact@v4
         with:
-          name: DesktopControlCenter-portable
+          name: DesktopControlCenter-win-x64
           path: artifacts/publish/**
           if-no-files-found: error
+          retention-days: 14

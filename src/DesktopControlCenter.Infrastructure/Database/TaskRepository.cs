@@ -135,7 +135,7 @@ public sealed class TaskRepository : ITaskRepository
     /// <inheritdoc />
     public async Task<IReadOnlyList<TaskItem>> GetByDueRangeAsync(
         DateTimeOffset from,
-        DateTimeOffset to,
+        DateTimeOffset until,
         CancellationToken cancellationToken = default)
     {
         await using SqliteConnection connection = await _database.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
@@ -147,7 +147,7 @@ public sealed class TaskRepository : ITaskRepository
               AND due_date <= $to
             ORDER BY due_date ASC;
             """;
-        command.With("$from", from.ToDb()).With("$to", to.ToDb());
+        command.With("$from", from.ToDb()).With("$to", until.ToDb());
 
         return await ReadAllAsync(command, cancellationToken).ConfigureAwait(false);
     }

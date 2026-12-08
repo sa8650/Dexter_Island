@@ -26,7 +26,7 @@ namespace DesktopControlCenter.App;
 /// animation, the tray icon, drag handling and shutdown. Every feature action
 /// is a bound command on <see cref="ShellViewModel"/>.
 /// </remarks>
-public partial class MainWindow : Window, TrayIconHandle
+public partial class MainWindow : Window, ITrayIconHandle
 {
     private const double PillWidth = 440;
     private const double PillHeight = 76;

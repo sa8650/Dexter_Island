@@ -1,0 +1,171 @@
+name: code-quality
+
+# Static quality gates that are cheap enough to run on every change.
+# These intentionally do not duplicate the build/test work in ci.yml.
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+  schedule:
+    # Weekly drift check: catches dependency and workflow rot even when the
+    # repository is quiet.
+    - cron: '0 5 * * 1'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: code-quality-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: true
+
+jobs:
+  formatting-and-analyzers:
+    name: Formatting, nullability and analyzers
+    runs-on: windows-2025
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+          cache: true
+          cache-dependency-path: '**/Directory.Packages.props'
+
+      - name: Restore
+        run: dotnet restore DesktopControlCenter.sln
+
+      - name: Formatting must be clean
+        run: dotnet format DesktopControlCenter.sln --verify-no-changes --verbosity minimal
+
+      - name: Build with warnings as errors
+        run: dotnet build DesktopControlCenter.sln --configuration Release --no-restore --warnaserror
+
+      - name: Nullable annotations must be enabled everywhere
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $bad = @()
+          Get-ChildItem -Recurse -Filter *.csproj | ForEach-Object {
+            $text = Get-Content $_.FullName -Raw
+            if ($text -notmatch '<Nullable>enable</Nullable>') { $bad += $_.FullName }
+          }
+          if ($bad) { throw "Projects without <Nullable>enable</Nullable>:`n$($bad -join "`n")" }
+          Write-Host 'All projects enable nullable reference types.'
+
+      - name: XAML must compile
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $appProject = 'src/DesktopControlCenter.App/DesktopControlCenter.App.csproj'
+          $xaml = Get-ChildItem -Recurse -Path src/DesktopControlCenter.App -Include *.xaml |
+            Where-Object { $_.FullName -notmatch '\\(obj|bin)\\' }
+          Write-Host "Compiling $($xaml.Count) XAML files."
+          dotnet build $appProject --configuration Release --no-restore -p:EnableDefaultCompileItems=true
+          if ($LASTEXITCODE -ne 0) { throw 'XAML compilation failed.' }
+
+  structure:
+    name: Repository structure and documentation
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Required files exist
+        shell: bash
+        run: |
+          set -euo pipefail
+          required=(
+            README.md LICENSE DesktopControlCenter.sln global.json
+            Directory.Build.props Directory.Packages.props .editorconfig
+            docs/ARCHITECTURE.md docs/BUILD.md docs/TESTING.md
+            docs/SECURITY.md docs/FEATURES.md docs/RELEASES.md docs/ROADMAP.md
+            scripts/validate.ps1 scripts/package.ps1
+            .github/dependabot.yml
+            .github/workflows/ci.yml
+            .github/workflows/code-quality.yml
+            .github/workflows/release.yml
+          )
+          missing=0
+          for f in "${required[@]}"; do
+            if [[ ! -f "$f" ]]; then echo "::error file=$f::required file is missing"; missing=1; fi
+          done
+          exit $missing
+
+      - name: No build output committed
+        shell: bash
+        run: |
+          set -euo pipefail
+          offenders=$(git ls-files | grep -E '(^|/)(bin|obj|artifacts)/|\.(dll|pdb|exe|nupkg|db|db-wal|db-shm)$' | grep -v '^scripts/' || true)
+          if [[ -n "$offenders" ]]; then
+            echo "::error::Build output or local data file is tracked:"
+            echo "$offenders"
+            exit 1
+          fi
+          echo 'No build output or local database files are tracked.'
+
+      - name: No personal data paths committed
+        shell: bash
+        run: |
+          set -euo pipefail
+          if git ls-files | grep -iE '\.(log|sqlite|sqlite3|trx|cobertura\.xml)$'; then
+            echo "::error::Logs or local data files are tracked."
+            exit 1
+          fi
+          echo 'No logs or local data files are tracked.'
+
+  dependencies-and-security:
+    name: Dependency review and workflow validation
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Review pull request dependencies
+        if: github.event_name == 'pull_request'
+        uses: actions/dependency-review-action@v4
+        with:
+          fail-on-severity: high
+
+      - name: Validate workflow YAML
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Install-Module -Name powershell-yaml -Scope CurrentUser -Force -Confirm:$false
+          Import-Module powershell-yaml
+          $files = Get-ChildItem .github/workflows -Filter *.yml -Recurse
+          foreach ($file in $files) {
+            $doc = ConvertFrom-Yaml (Get-Content $file.FullName -Raw)
+            if (-not $doc.ContainsKey('jobs')) { throw "$($file.Name) has no jobs block." }
+            Write-Host "Validated $($file.Name) with $($doc['jobs'].Count) job(s)."
+          }
+
+      - name: Scan for hard-coded secrets
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: No network dependencies at runtime
+        shell: bash
+        run: |
+          set -euo pipefail
+          # The product is offline-only. A runtime HTTP client dependency in the
+          # shipped application would break that promise, so fail the build.
+          if grep -rn --include=*.cs -E 'new\s+HttpClient|System\.Net\.Http\.HttpClient' src/DesktopControlCenter.App src/DesktopControlCenter.Infrastructure src/DesktopControlCenter.SystemMonitor src/DesktopControlCenter.Productivity src/DesktopControlCenter.Launcher; then
+            echo "::error::A runtime HttpClient was found; the app must stay offline-only."
+            exit 1
+          fi
+          echo 'No runtime HTTP clients found.'

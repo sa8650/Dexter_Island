@@ -61,7 +61,7 @@ public partial class App : Application
         collection.AddLauncher();
 
         collection.AddSingleton<INotificationService>(sp => new TrayNotificationService(
-            () => MainWindow as TrayIconHandle,
+            () => MainWindow as ITrayIconHandle,
             sp.GetRequiredService<ILogger<TrayNotificationService>>()));
 
         collection.AddSingleton<OverviewViewModel>();

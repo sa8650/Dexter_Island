@@ -92,7 +92,13 @@ public static class MonitorInfo
         try
         {
             IntPtr handle = MonitorFromPoint(new NativePoint { X = x, Y = y }, 2 /* MONITOR_DEFAULTTONEAREST */);
-            return handle == IntPtr.Zero ? GetAll().FirstOrDefault() : Describe(handle);
+            if (handle == IntPtr.Zero)
+            {
+                List<MonitorArea> all = GetAll();
+                return all.Count == 0 ? null : all[0];
+            }
+
+            return Describe(handle);
         }
         catch (DllNotFoundException)
         {

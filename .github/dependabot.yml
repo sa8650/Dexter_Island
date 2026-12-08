@@ -1,0 +1,55 @@
+version: 2
+
+# Automated dependency updates. Grouped so a routine patch bump produces one
+# pull request rather than a dozen, which keeps CI time predictable.
+
+updates:
+  - package-ecosystem: nuget
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: '06:00'
+      timezone: Etc/UTC
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: 'chore(deps)'
+    labels:
+      - dependencies
+    groups:
+      microsoft-extensions:
+        patterns:
+          - 'Microsoft.Extensions.*'
+      testing:
+        patterns:
+          - 'xunit*'
+          - 'Microsoft.NET.Test.Sdk'
+          - 'NSubstitute'
+          - 'coverlet*'
+      serilog:
+        patterns:
+          - 'Serilog*'
+      other:
+        patterns:
+          - '*'
+        exclude-patterns:
+          - 'Microsoft.Extensions.*'
+          - 'xunit*'
+          - 'Microsoft.NET.Test.Sdk'
+          - 'NSubstitute'
+          - 'coverlet*'
+          - 'Serilog*'
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: '06:00'
+      timezone: Etc/UTC
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: 'chore(ci)'
+    labels:
+      - dependencies
+      - ci
