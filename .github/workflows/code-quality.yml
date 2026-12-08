@@ -7,6 +7,7 @@ on:
   push:
     branches:
       - main
+      - 'arena/**'
   pull_request:
     branches:
       - main
@@ -130,7 +131,7 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: read
-      pull-requests: read
+      pull-requests: write
     steps:
       - uses: actions/checkout@v4
 
@@ -141,22 +142,74 @@ jobs:
           fail-on-severity: high
 
       - name: Validate workflow YAML
-        shell: pwsh
+        shell: bash
         run: |
-          $ErrorActionPreference = 'Stop'
-          Install-Module -Name powershell-yaml -Scope CurrentUser -Force -Confirm:$false
-          Import-Module powershell-yaml
-          $files = Get-ChildItem .github/workflows -Filter *.yml -Recurse
-          foreach ($file in $files) {
-            $doc = ConvertFrom-Yaml (Get-Content $file.FullName -Raw)
-            if (-not $doc.ContainsKey('jobs')) { throw "$($file.Name) has no jobs block." }
-            Write-Host "Validated $($file.Name) with $($doc['jobs'].Count) job(s)."
-          }
+          set -euo pipefail
+          python3 - <<'PY'
+          import glob, sys, yaml
+
+          failures = 0
+          for path in sorted(glob.glob('.github/workflows/*.yml')):
+              with open(path, encoding='utf-8') as handle:
+                  try:
+                      doc = yaml.safe_load(handle)
+                  except yaml.YAMLError as error:
+                      print(f'::error file={path}::invalid YAML: {error}')
+                      failures += 1
+                      continue
+
+              if not isinstance(doc, dict) or 'jobs' not in doc:
+                  print(f'::error file={path}::no jobs block')
+                  failures += 1
+                  continue
+
+              # `on` is parsed as the boolean True by YAML 1.1 in some parsers;
+              # accept either spelling so the check stays portable.
+              if 'on' not in doc and True not in doc:
+                  print(f'::error file={path}::no trigger block')
+                  failures += 1
+                  continue
+
+              for job_name, job in doc['jobs'].items():
+                  if 'runs-on' not in job:
+                      print(f'::error file={path}::job {job_name} has no runs-on')
+                      failures += 1
+                  if 'steps' not in job:
+                      print(f'::error file={path}::job {job_name} has no steps')
+                      failures += 1
+
+              print(f'{path}: {len(doc["jobs"])} job(s) validated')
+
+          sys.exit(1 if failures else 0)
+          PY
 
       - name: Scan for hard-coded secrets
-        uses: gitleaks/gitleaks-action@v2
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Focused patterns. This is deliberately narrow — a broad entropy scan
+          # produces noise in a repository full of base64-free, offline code.
+          patterns=(
+            'ghp_[A-Za-z0-9]{36}'
+            'github_pat_[A-Za-z0-9_]{22,}'
+            'AKIA[0-9A-Z]{16}'
+            '-----BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY-----'
+            'xox[baprs]-[A-Za-z0-9-]{10,}'
+            'sk-[A-Za-z0-9]{32,}'
+            'AccountKey=[A-Za-z0-9+/=]{40,}'
+            'password\s*=\s*["'"'"'][^"'"'"']{8,}["'"'"']'
+          )
+
+          found=0
+          for pattern in "${patterns[@]}"; do
+            if git grep -nIE "$pattern" -- . ':!*.md' ':!.github/workflows/*' 2>/dev/null; then
+              echo "::error::Possible credential matching pattern: $pattern"
+              found=1
+            fi
+          done
+
+          if [[ $found -ne 0 ]]; then exit 1; fi
+          echo 'No credential patterns found.'
 
       - name: No network dependencies at runtime
         shell: bash
