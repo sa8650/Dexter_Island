@@ -33,16 +33,28 @@ jobs:
         if: always()
         shell: pwsh
         run: |
-          $rows = @()
+          # Coverage is reported per product assembly. Test projects run in
+          # parallel so each produces its own report; merge by package name.
+          $acc = @{}
           Get-ChildItem -Path diag-coverage -Recurse -Filter 'coverage.cobertura.xml' | ForEach-Object {
             [xml]$x = Get-Content $_.FullName
-            $asm = Split-Path (Split-Path $_.FullName -Parent) -Leaf
-            $rows += [pscustomobject]@{
-              Assembly = $asm
-              Line = [math]::Round([double]$x.coverage.'line-rate' * 100, 1)
-              Branch = [math]::Round([double]$x.coverage.'branch-rate' * 100, 1)
-              Lines = $x.coverage.'lines-valid'
-              Covered = $x.coverage.'lines-covered'
+            foreach ($pkg in $x.coverage.packages.package) {
+              $name = $pkg.name
+              if (-not $acc.ContainsKey($name)) { $acc[$name] = @{ Lines = 0; Covered = 0; BranchValid = 0; BranchCovered = 0 } }
+              $acc[$name].Lines += [double]$pkg.'lines-valid'
+              $acc[$name].Covered += [double]$pkg.'lines-covered'
+              $acc[$name].BranchValid += [double]$pkg.'branches-valid'
+              $acc[$name].BranchCovered += [double]$pkg.'branches-covered'
+            }
+          }
+          $rows = foreach ($k in $acc.Keys) {
+            $v = $acc[$k]
+            [pscustomobject]@{
+              Assembly = $k -replace '\.', '.'
+              Line = if ($v.Lines -gt 0) { [math]::Round($v.Covered / $v.Lines * 100, 1) } else { 0 }
+              Branch = if ($v.BranchValid -gt 0) { [math]::Round($v.BranchCovered / $v.BranchValid * 100, 1) } else { 0 }
+              Lines = $v.Lines
+              Covered = $v.Covered
             }
           }
           $out = @()
