@@ -65,6 +65,19 @@ public sealed partial class XamlBindingTests
     }
 
     [Fact]
+    public void XamlAudit_FindsTheViewsItIsSupposedToCheck()
+    {
+        List<string> files = [.. XamlFiles()];
+
+        // If this count collapses, the other audits in this class would pass
+        // vacuously, so fail loudly instead.
+        Assert.True(files.Count >= 12, $"Only {files.Count} XAML files were found under {AppRoot}.");
+        Assert.Contains(files, f => f.EndsWith("MainWindow.xaml", StringComparison.Ordinal));
+        Assert.Contains(files, f => f.EndsWith("App.xaml", StringComparison.Ordinal));
+        Assert.All(files, f => Assert.True(new FileInfo(f).Length > 200, $"{f} looks empty."));
+    }
+
+    [Fact]
     public void XamlFiles_DeclareExactlyOneRootElement()
     {
         foreach (string file in XamlFiles())
