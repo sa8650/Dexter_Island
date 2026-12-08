@@ -7,7 +7,7 @@ namespace DesktopControlCenter.Core.Common;
 /// <typeparam name="T">Type of the success value.</typeparam>
 public readonly struct OperationResult<T>
 {
-    private OperationResult(bool isSuccess, T? value, string? error)
+    internal OperationResult(bool isSuccess, T? value, string? error)
     {
         IsSuccess = isSuccess;
         Value = value;
@@ -23,28 +23,30 @@ public readonly struct OperationResult<T>
     /// <summary>Human readable failure reason, only meaningful when <see cref="IsSuccess"/> is false.</summary>
     public string? Error { get; }
 
-    /// <summary>Creates a successful result.</summary>
-    /// <param name="value">Value produced by the operation.</param>
-    public static OperationResult<T> Success(T value) => new(true, value, null);
-
-    /// <summary>Creates a failed result.</summary>
-    /// <param name="error">Reason the operation failed.</param>
-    public static OperationResult<T> Failure(string error) =>
-        new(false, default, string.IsNullOrWhiteSpace(error) ? "Unknown error." : error);
-
     /// <summary>Returns <see cref="Value"/> or throws when the operation failed.</summary>
     public T GetValueOrThrow() => IsSuccess
         ? Value!
         : throw new InvalidOperationException(Error);
 }
 
-/// <summary>Non-generic helpers for <see cref="OperationResult{T}"/>.</summary>
+/// <summary>Factory helpers for <see cref="OperationResult{T}"/>.</summary>
 public static class OperationResult
 {
-    /// <summary>Creates a successful result with no value.</summary>
-    public static OperationResult<bool> Ok() => OperationResult<bool>.Success(true);
+    /// <summary>Creates a successful result.</summary>
+    /// <typeparam name="T">Type of the produced value.</typeparam>
+    /// <param name="value">Value produced by the operation.</param>
+    public static OperationResult<T> Success<T>(T value) => new(true, value, null);
 
     /// <summary>Creates a failed result.</summary>
+    /// <typeparam name="T">Type of the value the operation would have produced.</typeparam>
     /// <param name="error">Reason the operation failed.</param>
-    public static OperationResult<bool> Fail(string error) => OperationResult<bool>.Failure(error);
+    public static OperationResult<T> Failure<T>(string error) =>
+        new(false, default, string.IsNullOrWhiteSpace(error) ? "Unknown error." : error);
+
+    /// <summary>Creates a successful flag result.</summary>
+    public static OperationResult<bool> Ok() => Success(true);
+
+    /// <summary>Creates a failed flag result.</summary>
+    /// <param name="error">Reason the operation failed.</param>
+    public static OperationResult<bool> Fail(string error) => Failure<bool>(error);
 }

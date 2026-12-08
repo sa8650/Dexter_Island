@@ -11,7 +11,7 @@ namespace DesktopControlCenter.Infrastructure.Settings;
 /// Writes are atomic (temporary file + replace) so a crash or power loss can
 /// never leave a half-written settings file behind.
 /// </summary>
-public sealed class JsonSettingsService : ISettingsService
+public sealed class JsonSettingsService : ISettingsService, IDisposable
 {
     private static readonly JsonSerializerOptions SerializerOptions = new()
     {
@@ -52,7 +52,7 @@ public sealed class JsonSettingsService : ISettingsService
 
         if (!File.Exists(file))
         {
-            _logger.LogInformation("No settings file found at {Path}; using defaults.", file);
+            _logger.LogInformation("No settings file found; using defaults.");
             _current = SettingsValidator.Normalize(new AppSettings());
             return _current;
         }
@@ -65,7 +65,7 @@ public sealed class JsonSettingsService : ISettingsService
                 .ConfigureAwait(false);
 
             _current = SettingsValidator.Normalize(loaded);
-            _logger.LogInformation("Loaded settings from {Path}.", file);
+            _logger.LogInformation("Settings loaded from disk.");
         }
         catch (OperationCanceledException)
         {
@@ -73,7 +73,7 @@ public sealed class JsonSettingsService : ISettingsService
         }
         catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException or NotSupportedException)
         {
-            _logger.LogWarning(ex, "Settings file {Path} could not be read; falling back to defaults.", file);
+            _logger.LogWarning(ex, "Settings file could not be read; falling back to defaults.");
             QuarantineCorruptFile(file);
             _current = SettingsValidator.Normalize(new AppSettings());
         }
@@ -103,8 +103,8 @@ public sealed class JsonSettingsService : ISettingsService
             }
 
             File.Move(temp, file, overwrite: true);
-            _logger.LogInformation("Saved settings to {Path}.", file);
-            return OperationResult<bool>.Success(true);
+            _logger.LogInformation("Settings saved.");
+            return OperationResult.Ok();
         }
         catch (OperationCanceledException)
         {
@@ -113,7 +113,7 @@ public sealed class JsonSettingsService : ISettingsService
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
         {
             _logger.LogError(ex, "Failed to persist settings.");
-            return OperationResult<bool>.Failure($"Could not save settings: {ex.Message}");
+            return OperationResult.Fail($"Could not save settings: {ex.Message}");
         }
         finally
         {
@@ -141,6 +141,9 @@ public sealed class JsonSettingsService : ISettingsService
         return _current;
     }
 
+    /// <summary>Releases the internal write lock.</summary>
+    public void Dispose() => _writeLock.Dispose();
+
     private void QuarantineCorruptFile(string file)
     {
         try
@@ -150,7 +153,7 @@ public sealed class JsonSettingsService : ISettingsService
                 $"settings-corrupt-{DateTime.UtcNow:yyyyMMdd-HHmmss}.json");
             Directory.CreateDirectory(_paths.BackupsFolder);
             File.Copy(file, backup, overwrite: true);
-            _logger.LogInformation("Preserved unreadable settings file at {Backup}.", backup);
+            _logger.LogInformation("Preserved the unreadable settings file in the backups folder.");
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {

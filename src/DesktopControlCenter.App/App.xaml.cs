@@ -1,5 +1,5 @@
+using System.IO;
 using System.Windows;
-using System.Windows.Threading;
 using DesktopControlCenter.Core.Common;
 using DesktopControlCenter.Core.Interfaces;
 using DesktopControlCenter.Infrastructure.Settings;

@@ -1,0 +1,36 @@
+# Normalise line endings so that a Windows checkout and a Linux checkout of the
+# same commit produce byte-identical source files. Without this, `dotnet format`
+# reports ENDOFLINE violations on the Windows runner because the working tree is
+# converted to CRLF at checkout.
+* text=auto eol=lf
+
+*.cs      text eol=lf
+*.xaml    text eol=lf
+*.csproj  text eol=lf
+*.props   text eol=lf
+*.targets text eol=lf
+*.sln     text eol=crlf
+*.json    text eol=lf
+*.yml     text eol=lf
+*.yaml    text eol=lf
+*.md      text eol=lf
+*.config  text eol=lf
+*.editorconfig text eol=lf
+
+# PowerShell scripts and the Inno Setup script are consumed on Windows.
+*.ps1     text eol=crlf
+*.iss     text eol=crlf
+*.bat     text eol=crlf
+*.cmd     text eol=crlf
+
+# Binary assets must never be normalised.
+*.ico     binary
+*.png     binary
+*.jpg     binary
+*.jpeg    binary
+*.webp    binary
+*.zip     binary
+*.db      binary
+*.ttf     binary
+*.woff    binary
+*.woff2   binary

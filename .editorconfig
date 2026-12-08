@@ -3,6 +3,9 @@ root = true
 [*]
 charset = utf-8
 end_of_line = lf
+
+# Line endings are normalised to LF by .gitattributes so a Windows checkout
+# and a Linux checkout are byte-identical for `dotnet format`.
 insert_final_newline = true
 trim_trailing_whitespace = true
 indent_style = space
@@ -48,6 +51,15 @@ dotnet_diagnostic.CA2007.severity = none
 dotnet_diagnostic.CA1303.severity = none
 dotnet_diagnostic.CA1305.severity = none
 dotnet_diagnostic.CA1002.severity = none
+dotnet_diagnostic.CA1707.severity = none
+dotnet_diagnostic.CA1812.severity = none
+dotnet_diagnostic.CA1852.severity = none
+dotnet_diagnostic.CA1861.severity = none
+dotnet_diagnostic.CA1000.severity = none
+
+# xUnit test methods use Method_Scenario_Expectation naming deliberately.
+[tests/*.cs]
+dotnet_diagnostic.CA1707.severity = none
 
 # ------------------------------------------------------------------
 # Analyzers that keep the codebase honest about async and disposal

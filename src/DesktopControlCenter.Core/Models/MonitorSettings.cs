@@ -5,7 +5,7 @@ public sealed class MonitorSettings
 {
     /// <summary>
     /// Sampling interval in milliseconds. Clamped to a safe range by
-    /// <see cref="Validation.SettingsValidator"/>: polling hardware faster than
+    /// <see cref="DesktopControlCenter.Core.Common.SettingsValidator"/>: polling hardware faster than
     /// once per second is never useful and wastes battery.
     /// </summary>
     public int SampleIntervalMs { get; set; } = 2000;
