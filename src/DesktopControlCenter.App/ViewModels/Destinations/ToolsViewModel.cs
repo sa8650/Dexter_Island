@@ -1,3 +1,4 @@
+using System.IO;
 using CommunityToolkit.Mvvm.Input;
 using DesktopControlCenter.Core.Interfaces;
 using DesktopControlCenter.Core.Models;
@@ -183,14 +184,14 @@ public sealed partial class ToolsViewModel : ViewModels.ViewModelBase
     /// <summary>Operator command.</summary>
     /// <param name="op">Operator name: add, subtract, multiply or divide.</param>
     [RelayCommand]
-    private void CalculatorOperator(string op)
+    private void CalculatorApplyOperator(string op)
     {
-        CalculatorOperator? parsed = op?.ToLowerInvariant() switch
+        Productivity.Calculator.CalculatorOperator? parsed = op?.ToLowerInvariant() switch
         {
-            "add" => CalculatorOperator.Add,
-            "subtract" => CalculatorOperator.Subtract,
-            "multiply" => CalculatorOperator.Multiply,
-            "divide" => CalculatorOperator.Divide,
+            "add" => Productivity.Calculator.CalculatorOperator.Add,
+            "subtract" => Productivity.Calculator.CalculatorOperator.Subtract,
+            "multiply" => Productivity.Calculator.CalculatorOperator.Multiply,
+            "divide" => Productivity.Calculator.CalculatorOperator.Divide,
             _ => null,
         };
 

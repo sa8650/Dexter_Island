@@ -64,10 +64,14 @@ public partial class MainWindow : Window, TrayIconHandle
     /// <inheritdoc />
     public void ShowBalloon(string title, string message, bool isWarning)
     {
-        TrayIcon.ShowNotification(
-            title,
-            message,
-            isWarning ? H.NotifyIcon.NotificationIcon.Warning : H.NotifyIcon.NotificationIcon.Info);
+        if (isWarning)
+        {
+            TrayIcon.ShowNotification(title, message, H.NotifyIcon.NotificationIcon.Warning);
+        }
+        else
+        {
+            TrayIcon.ShowNotification(title, message);
+        }
     }
 
     /// <summary>Expands the panel and brings it to the foreground.</summary>
@@ -135,7 +139,7 @@ public partial class MainWindow : Window, TrayIconHandle
         if (!result.IsSuccess)
         {
             // A conflicting shortcut must be reported, not silently ignored.
-            _viewModel.StatusMessage = result.Error;
+            _viewModel.ReportStatus(result.Error);
             _logger.LogWarning("The global shortcut could not be registered.");
         }
     }

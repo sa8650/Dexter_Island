@@ -1,3 +1,4 @@
+using System.IO;
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -329,7 +330,7 @@ public sealed partial class ShellViewModel : ViewModelBase
 
         if (destination == ShellDestination.Launcher)
         {
-            _launcher.FocusSearchRequested?.Invoke(this, EventArgs.Empty);
+            _launcher.RequestSearchFocus();
         }
     }
 

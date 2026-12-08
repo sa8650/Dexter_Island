@@ -13,6 +13,7 @@ using DesktopControlCenter.SystemMonitor;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Serilog;
+using ILogger = Microsoft.Extensions.Logging.ILogger;
 
 namespace DesktopControlCenter.App;
 
@@ -174,7 +175,7 @@ public partial class App : Application
         e.Handled = true;
         if (MainWindow?.DataContext is ShellViewModel shell)
         {
-            shell.StatusMessage = "Something went wrong. Details were written to the log.";
+            shell.ReportStatus("Something went wrong. Details were written to the log.");
         }
     }
 

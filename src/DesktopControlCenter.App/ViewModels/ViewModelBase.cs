@@ -1,3 +1,4 @@
+using System.IO;
 using CommunityToolkit.Mvvm.ComponentModel;
 using DesktopControlCenter.Core.Common;
 using Microsoft.Extensions.Logging;
@@ -62,6 +63,10 @@ public abstract partial class ViewModelBase : ObservableObject
 
     /// <summary>True when <see cref="StatusMessage"/> has content.</summary>
     public bool HasStatus => !string.IsNullOrWhiteSpace(StatusMessage);
+
+    /// <summary>Publishes a status message to the panel footer.</summary>
+    /// <param name="message">Message to show, or null to clear it.</param>
+    public void ReportStatus(string? message) => StatusMessage = message;
 
     /// <summary>Clears the current error.</summary>
     public void ClearError() => ErrorMessage = null;
