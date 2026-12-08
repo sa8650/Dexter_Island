@@ -106,6 +106,7 @@ jobs:
 
       - name: Report failing tests
         if: steps.test.outcome == 'failure'
+        continue-on-error: true
         shell: pwsh
         run: |
           $failed = @()
