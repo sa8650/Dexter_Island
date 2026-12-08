@@ -40,6 +40,7 @@
     <PackageVersion Include="Serilog.Sinks.Debug" Version="3.0.1" />
     <PackageVersion Include="H.NotifyIcon.Wpf" Version="2.4.1" />
     <PackageVersion Include="System.Diagnostics.PerformanceCounter" Version="10.0.15" />
+    <PackageVersion Include="System.Management" Version="10.0.0" />
   </ItemGroup>
 
   <ItemGroup Label="Test">

@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFramework>net10.0-windows</TargetFramework>
     <RootNamespace>DesktopControlCenter.Infrastructure.Tests</RootNamespace>
     <AssemblyName>DesktopControlCenter.Infrastructure.Tests</AssemblyName>
     <IsPackable>false</IsPackable>
