@@ -58,7 +58,7 @@ dotnet_diagnostic.CA1861.severity = none
 dotnet_diagnostic.CA1000.severity = none
 
 # xUnit test methods use Method_Scenario_Expectation naming deliberately.
-[tests/*.cs]
+[tests/**/*.cs]
 dotnet_diagnostic.CA1707.severity = none
 
 # ------------------------------------------------------------------
