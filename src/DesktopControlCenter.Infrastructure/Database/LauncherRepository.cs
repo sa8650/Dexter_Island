@@ -153,7 +153,9 @@ public sealed class LauncherRepository : ILauncherRepository
                 Name = reader.GetString(1),
                 Target = reader.GetString(2),
                 Kind = (LauncherItemKind)reader.GetInt32(3),
-                Arguments = reader.IsDBNull(4) ? null : reader.GetString(4),
+                Arguments = await reader.IsDBNullAsync(4, cancellationToken).ConfigureAwait(false)
+                    ? null
+                    : reader.GetString(4),
             });
         }
 

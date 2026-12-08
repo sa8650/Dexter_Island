@@ -86,7 +86,7 @@ public sealed class MonitoringService : IHostedService, IDisposable
             _timer = null;
         }
 
-        _stopping.Cancel();
+        await _stopping.CancelAsync().ConfigureAwait(false);
         _logger.LogInformation("Monitoring stopped.");
     }
 

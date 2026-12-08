@@ -64,7 +64,7 @@ public interface ITaskRepository
 
     /// <summary>Returns tasks with a due date inside the inclusive date range.</summary>
     /// <param name="from">Start date (inclusive).</param>
-    /// <param name="to">End date (inclusive).</param>
+    /// <param name="until">End date (inclusive).</param>
     /// <param name="cancellationToken">Cancels the query.</param>
     Task<IReadOnlyList<TaskItem>> GetByDueRangeAsync(DateTimeOffset from, DateTimeOffset until, CancellationToken cancellationToken = default);
 }
