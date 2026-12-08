@@ -228,6 +228,19 @@ jobs:
             Get-Content artifacts/coverage/SummaryGithub.md >> $env:GITHUB_STEP_SUMMARY
           }
 
+          # The line-coverage figure is quoted in the delivery notes, so it is
+          # published as an annotation too: the number then lives with the commit
+          # that produced it rather than only in a downloadable artifact.
+          if (Test-Path artifacts/coverage/Summary.txt) {
+            $summary = Get-Content artifacts/coverage/Summary.txt -Raw
+            if ($summary -match 'Line coverage:\s*([0-9.,]+%)') {
+              $line = $Matches[1]
+              $branch = if ($summary -match 'Branch coverage:\s*([0-9.,]+%)') { $Matches[1] } else { 'n/a' }
+              $method = if ($summary -match 'Method coverage:\s*([0-9.,]+%)') { $Matches[1] } else { 'n/a' }
+              Write-Host "::notice title=Coverage::line=$line branch=$branch method=$method"
+            }
+          }
+
       - name: Upload coverage report
         if: always()
         uses: actions/upload-artifact@v7
