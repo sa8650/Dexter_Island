@@ -249,6 +249,7 @@
                           Style="{StaticResource Button.Ghost}"
                           FontSize="{StaticResource FontSize.Caption}"
                           Content="Remove"
+                          AutomationProperties.Name="{Binding Name, StringFormat='Remove the {0} shortcut'}"
                           Command="{Binding DataContext.DeleteShortcutCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                           CommandParameter="{Binding}" />
                 </Grid>
@@ -277,6 +278,7 @@
                         Padding="0,2"
                         FontSize="{StaticResource FontSize.Caption}"
                         Content="{Binding Name}"
+                        AutomationProperties.Name="{Binding Name, StringFormat='Open {0}'}"
                         Command="{Binding DataContext.LaunchItemAsyncCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                         CommandParameter="{Binding}" />
               </DataTemplate>
@@ -296,6 +298,7 @@
                         Padding="0,2"
                         FontSize="{StaticResource FontSize.Caption}"
                         Content="{Binding Name}"
+                        AutomationProperties.Name="{Binding Name, StringFormat='Open {0}'}"
                         Command="{Binding DataContext.LaunchItemAsyncCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                         CommandParameter="{Binding}" />
               </DataTemplate>

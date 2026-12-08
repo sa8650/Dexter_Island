@@ -364,10 +364,15 @@
 
           <WrapPanel>
             <Button Style="{StaticResource Button.Secondary}" Content="Back up database"
-                    Margin="0,0,6,0" Command="{Binding BackupDatabaseCommand}" />
+                    Margin="0,0,6,0"
+                    AutomationProperties.Name="Back up the database"
+                    Command="{Binding BackupDatabaseCommand}" />
             <Button Style="{StaticResource Button.Secondary}" Content="Open data folder"
-                    Margin="0,0,6,0" Command="{Binding OpenDataFolderCommand}" />
+                    Margin="0,0,6,0"
+                    AutomationProperties.Name="Open the data folder"
+                    Command="{Binding OpenDataFolderCommand}" />
             <Button Style="{StaticResource Button.Ghost}" Content="Reset settings"
+                    AutomationProperties.Name="Reset all settings to defaults"
                     Command="{Binding ResetSettingsCommand}" />
           </WrapPanel>
         </StackPanel>
