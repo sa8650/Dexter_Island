@@ -109,7 +109,10 @@ public partial class App : Application
 
         IDatabase database = Services.GetRequiredService<IDatabase>();
         int schema = await database.InitializeAsync().ConfigureAwait(true);
-        logger.LogInformation("Local database ready at schema version {Schema}.", schema);
+        if (logger.IsEnabled(LogLevel.Information))
+        {
+            logger.LogInformation("Local database ready at schema version {Schema}.", schema);
+        }
 
         IStartupService startup = Services.GetRequiredService<IStartupService>();
         if (settings.Current.Panel.LaunchAtStartup && !startup.IsEnabled)
@@ -133,7 +136,10 @@ public partial class App : Application
         MainWindow = window;
         window.Show();
 
-        logger.LogInformation("{Product} {Version} started.", Branding.ProductName, Branding.Version);
+        if (logger.IsEnabled(LogLevel.Information))
+        {
+            logger.LogInformation("{Product} {Version} started.", Branding.ProductName, Branding.Version);
+        }
     }
 
     /// <inheritdoc />

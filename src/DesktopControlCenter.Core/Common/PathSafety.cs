@@ -1,4 +1,6 @@
+using System.Buffers;
 using System.IO;
+
 namespace DesktopControlCenter.Core.Common;
 
 /// <summary>
@@ -12,10 +14,8 @@ public static class PathSafety
     /// Characters that are never valid in a launchable path. Anything containing
     /// a shell metacharacter is rejected outright rather than escaped.
     /// </summary>
-    private static readonly char[] ForbiddenPathCharacters =
-    [
-        '\0', '\r', '\n', '"', '<', '>', '|', '*', '?',
-    ];
+    private static readonly SearchValues<char> ForbiddenPathCharacters =
+        SearchValues.Create(['\0', '\r', '\n', '"', '<', '>', '|', '*', '?']);
 
     /// <summary>Schemes that a website shortcut may use.</summary>
     private static readonly string[] AllowedWebSchemes = ["http", "https"];

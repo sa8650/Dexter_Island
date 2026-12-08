@@ -1,6 +1,6 @@
-using ThemeMode = DesktopControlCenter.Core.Models.ThemeMode;
 using DesktopControlCenter.Core.Common;
 using DesktopControlCenter.Core.Models;
+using ThemeMode = DesktopControlCenter.Core.Models.ThemeMode;
 
 namespace DesktopControlCenter.Core.Interfaces;
 

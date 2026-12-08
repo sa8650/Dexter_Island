@@ -57,6 +57,11 @@ dotnet_diagnostic.CA1852.severity = none
 dotnet_diagnostic.CA1861.severity = none
 dotnet_diagnostic.CA1000.severity = none
 
+# WPF data binding only resolves instance members, so "make it static" advice
+# (CA1822) is not applicable to view models.
+[src/DesktopControlCenter.App/ViewModels/**/*.cs]
+dotnet_diagnostic.CA1822.severity = none
+
 # xUnit test methods use Method_Scenario_Expectation naming deliberately.
 [tests/**/*.cs]
 dotnet_diagnostic.CA1707.severity = none
