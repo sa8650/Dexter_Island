@@ -29,7 +29,7 @@ C# / .NET 10 / WPF / MVVM / SQLite, no network code, no account, no telemetry.
 
 | Check | Result | Evidence |
 | --- | --- | --- |
-| `dotnet restore` / `build -warnaserror` | pass, **0 warnings** | run `48180416128` |
+| `dotnet restore` / `build -warnaserror` | pass, **0 warnings** | run `48181056241` |
 | `dotnet format --verify-no-changes` | pass | same run |
 | **291 tests** across 6 suites | **291 passed, 0 failed, 0 skipped** | published as a check annotation: App 78, Core 117, Infrastructure 20, Launcher 14, Productivity 44, SystemMonitor 18 |
 | Coverage (merged) | **43.8 % lines**, 37.1 % branches, 44.5 % methods | coverage annotation on the same run, up from 42.4 % |
