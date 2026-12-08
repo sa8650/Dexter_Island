@@ -3,17 +3,14 @@ name: diag
 # Agent-only diagnostics helper.
 #
 # The Arena sandbox cannot stream GitHub Actions logs, so when a build or test
-# fails we run this workflow to capture console output into a downloadable
-# artifact. It is manual-dispatch only and always returns success so it never
-# shows up as a red check on the branch.
+# fails this workflow captures console output into an artifact. It is triggered
+# by touching `.diag/trigger`, is allowed to fail, and is deleted before the
+# final delivery.
 
 on:
-  workflow_dispatch:
-    inputs:
-      command:
-        description: 'Command to run after restore'
-        required: false
-        default: 'build'
+  push:
+    paths:
+      - '.diag/trigger'
 
 permissions:
   contents: read
@@ -51,12 +48,6 @@ jobs:
           dotnet test DesktopControlCenter.sln -c Release --no-build \
             --logger "console;verbosity=normal" 2>&1 | tee diag-test.log || true
 
-      - name: Package probe
-        if: always()
-        shell: bash
-        run: |
-          dotnet list DesktopControlCenter.sln package --include-transitive 2>&1 | tee diag-packages.log || true
-
       - name: Publish
         if: always()
         shell: bash
@@ -70,5 +61,4 @@ jobs:
           name: diag-logs
           path: |
             diag-*.log
-            artifacts/**/*.trx
           if-no-files-found: warn
