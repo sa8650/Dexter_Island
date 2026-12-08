@@ -81,9 +81,10 @@ public sealed class SettingsMigrationTests
     }
 
     [Fact]
-    public void Apply_RaisesALegacyPanelSizeToTheMinimum()
+    public void Apply_RaisesOnlyThePanelSizeThatIsOutOfRange()
     {
-        // Version 1 allowed 420 DIP; the responsive layout needs at least 680.
+        // Version 1 allowed a 420 DIP width, which the responsive layout cannot
+        // render; 620 DIP of height was always valid and must be left alone.
         JsonObject root = Parse("""
             { "schemaVersion": 1, "panel": { "panelWidth": 420, "panelHeight": 620 } }
             """);
@@ -91,7 +92,7 @@ public sealed class SettingsMigrationTests
         Assert.True(SettingsMigration.Apply(root));
 
         Assert.Equal(PanelLayout.MinPanelWidth, root["panel"]!["panelWidth"]!.GetValue<double>());
-        Assert.Equal(PanelLayout.MinPanelHeight, root["panel"]!["panelHeight"]!.GetValue<double>());
+        Assert.Equal(620, root["panel"]!["panelHeight"]!.GetValue<double>());
     }
 
     [Fact]

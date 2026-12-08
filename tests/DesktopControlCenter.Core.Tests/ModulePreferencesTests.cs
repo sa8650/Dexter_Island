@@ -75,14 +75,18 @@ public sealed class ModulePreferencesTests
     }
 
     [Fact]
-    public void Resolve_EnabledListFollowsTheStoredOrder()
+    public void Resolve_HonoursTheStoredOrderAsAPrefix()
     {
-        (_, IReadOnlyList<string> enabled) = ModuleOrdering.Resolve(new ModulePreferences
+        // A stored order that names only some modules keeps those first and has the
+        // rest appended. No enabled list means "everything on", so all five appear.
+        (IReadOnlyList<string> order, IReadOnlyList<string> enabled) = ModuleOrdering.Resolve(new ModulePreferences
         {
             ModuleOrder = [ModuleIds.Settings, ModuleIds.Launcher, ModuleIds.Home],
         });
 
-        Assert.Equal([ModuleIds.Launcher, ModuleIds.Home, ModuleIds.Settings], enabled);
+        Assert.Equal([ModuleIds.Settings, ModuleIds.Launcher, ModuleIds.Home], [.. order.Take(3)]);
+        Assert.Equal(ModuleIds.DefaultOrder.Count, order.Count);
+        Assert.Equal([.. order], [.. enabled]);
     }
 
     [Fact]
