@@ -141,7 +141,7 @@ public sealed class SparkLine : FrameworkElement
         drawingContext.DrawGeometry(null, new Pen(Stroke, 1.5), geometry);
     }
 
-    private static object CoerceCapacity(DependencyObject d, object baseValue, object parameter) =>
+    private static object CoerceCapacity(DependencyObject d, object baseValue) =>
         baseValue is int capacity ? Math.Clamp(capacity, 2, 600) : 90;
 
     private static void OnValueChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
