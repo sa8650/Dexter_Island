@@ -1,0 +1,86 @@
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+
+# Line endings are normalised to LF by .gitattributes so a Windows checkout
+# and a Linux checkout are byte-identical for `dotnet format`.
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+
+[*.{cs,csx}]
+indent_size = 4
+
+[*.{xaml,xml,csproj,props,targets,sln,config}]
+indent_size = 2
+
+[*.{json,yml,yaml}]
+indent_size = 2
+
+[*.md]
+trim_trailing_whitespace = false
+
+[*.ps1]
+indent_size = 4
+
+# ------------------------------------------------------------------
+# C# code style
+# ------------------------------------------------------------------
+[*.cs]
+dotnet_sort_system_directives_first = true
+dotnet_separate_import_directive_groups = false
+csharp_using_directive_placement = outside_namespace:warning
+csharp_style_namespace_declarations = file_scoped:warning
+csharp_prefer_braces = when_multiline:suggestion
+csharp_style_var_for_built_in_types = false:suggestion
+csharp_style_var_when_type_is_apparent = false:suggestion
+csharp_style_prefer_pattern_matching = true:suggestion
+csharp_style_prefer_not_pattern = true:suggestion
+csharp_style_expression_bodied_methods = when_on_single_line:suggestion
+csharp_style_expression_bodied_properties = when_on_single_line:suggestion
+dotnet_style_qualification_for_field = false:suggestion
+dotnet_style_qualification_for_property = false:suggestion
+dotnet_style_prefer_is_null_check_over_reference_equality_method = true:warning
+dotnet_style_null_propagation = true:suggestion
+dotnet_style_coalesce_expression = true:suggestion
+dotnet_diagnostic.CA1062.severity = none
+dotnet_diagnostic.CA1848.severity = none
+dotnet_diagnostic.CA2007.severity = none
+dotnet_diagnostic.CA1303.severity = none
+dotnet_diagnostic.CA1305.severity = none
+dotnet_diagnostic.CA1002.severity = none
+dotnet_diagnostic.CA1707.severity = none
+dotnet_diagnostic.CA1812.severity = none
+dotnet_diagnostic.CA1852.severity = none
+dotnet_diagnostic.CA1861.severity = none
+dotnet_diagnostic.CA1000.severity = none
+dotnet_diagnostic.CA1715.severity = none
+
+# CA1873 asks for a logging-level guard around every call. Structured logging
+# here already passes pre-built message templates and cheap scalar arguments, so
+# the suggested guard adds noise without changing behaviour.
+dotnet_diagnostic.CA1873.severity = none
+
+# CA1822 (make members static) is not applicable to WPF view models, whose
+# members must stay instance-bound for data binding, nor to services whose
+# members are shaped around injected state.
+dotnet_diagnostic.CA1822.severity = none
+
+# ------------------------------------------------------------------
+# Analysers that keep the codebase honest about async and disposal
+# ------------------------------------------------------------------
+dotnet_diagnostic.CA1849.severity = warning
+dotnet_diagnostic.CA2213.severity = warning
+dotnet_diagnostic.CA2016.severity = warning
+
+# xUnit test methods use Method_Scenario_Expectation naming deliberately.
+[tests/**/*.cs]
+dotnet_diagnostic.CA1707.severity = none
+
+[*.xaml]
+indent_size = 2
+
+[*.{yml,yaml}]
+indent_size = 2

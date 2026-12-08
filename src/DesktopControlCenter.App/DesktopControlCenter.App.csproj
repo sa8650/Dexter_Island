@@ -1,0 +1,53 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>DesktopControlCenter.App</RootNamespace>
+    <AssemblyName>DesktopControlCenter</AssemblyName>
+    <ApplicationIcon>Resources\app.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
+    <SelfContained>false</SelfContained>
+    <PublishSingleFile>false</PublishSingleFile>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <AssemblyTitle>Desktop Control Center</AssemblyTitle>
+    <Product>Desktop Control Center</Product>
+    <Description>A local-first floating desktop control center for Windows.</Description>
+    <PackageId>DesktopControlCenter</PackageId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" />
+    <PackageReference Include="H.NotifyIcon.Wpf" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+    <PackageReference Include="Microsoft.Extensions.Hosting" />
+    <PackageReference Include="Serilog" />
+    <PackageReference Include="Serilog.Extensions.Hosting" />
+    <PackageReference Include="Serilog.Sinks.Debug" />
+    <PackageReference Include="Serilog.Sinks.File" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\DesktopControlCenter.Core\DesktopControlCenter.Core.csproj" />
+    <ProjectReference Include="..\DesktopControlCenter.Infrastructure\DesktopControlCenter.Infrastructure.csproj" />
+    <ProjectReference Include="..\DesktopControlCenter.SystemMonitor\DesktopControlCenter.SystemMonitor.csproj" />
+    <ProjectReference Include="..\DesktopControlCenter.Productivity\DesktopControlCenter.Productivity.csproj" />
+    <ProjectReference Include="..\DesktopControlCenter.Launcher\DesktopControlCenter.Launcher.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Resource Include="Resources\app.ico" />
+    <None Update="appsettings.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
+    </None>
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="DesktopControlCenter.App.Tests" />
+  </ItemGroup>
+
+</Project>

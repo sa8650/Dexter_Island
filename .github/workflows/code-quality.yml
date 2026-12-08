@@ -1,0 +1,284 @@
+name: code-quality
+
+# Static quality gates that are cheap enough to run on every change.
+# These intentionally do not duplicate the build/test work in ci.yml.
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+  schedule:
+    # Weekly drift check: catches dependency and workflow rot even when the
+    # repository is quiet.
+    - cron: '0 5 * * 1'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: code-quality-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: true
+
+jobs:
+  formatting-and-analyzers:
+    name: Formatting, nullability and analyzers
+    runs-on: windows-2025
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+          cache: true
+          cache-dependency-path: '**/Directory.Packages.props'
+
+      - name: Restore
+        run: dotnet restore DesktopControlCenter.sln
+
+      - name: Formatting must be clean
+        run: dotnet format DesktopControlCenter.sln --verify-no-changes --verbosity minimal
+
+      - name: Build with warnings as errors
+        run: dotnet build DesktopControlCenter.sln --configuration Release --no-restore --warnaserror
+
+      - name: Nullable annotations must be enabled everywhere
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+
+          # Nullability is set once for the whole solution in Directory.Build.props;
+          # a project may not opt back out of it.
+          $central = Get-Content 'Directory.Build.props' -Raw
+          if ($central -notmatch '<Nullable>enable</Nullable>') {
+            throw 'Directory.Build.props does not set <Nullable>enable</Nullable>.'
+          }
+
+          $optedOut = Get-ChildItem -Recurse -Filter *.csproj |
+            Where-Object { (Get-Content $_.FullName -Raw) -match '<Nullable>disable</Nullable>' }
+          if ($optedOut) {
+            throw "Projects disable nullable reference types:`n$(($optedOut | ForEach-Object FullName) -join "`n")"
+          }
+
+          Write-Host 'Nullable reference types are enabled solution-wide.'
+
+      - name: XAML must compile
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $appProject = 'src/DesktopControlCenter.App/DesktopControlCenter.App.csproj'
+          $xaml = Get-ChildItem -Recurse -Path src/DesktopControlCenter.App -Include *.xaml |
+            Where-Object { $_.FullName -notmatch '\\(obj|bin)\\' }
+          Write-Host "Compiling $($xaml.Count) XAML files."
+          dotnet build $appProject --configuration Release --no-restore -p:EnableDefaultCompileItems=true
+          if ($LASTEXITCODE -ne 0) { throw 'XAML compilation failed.' }
+
+  structure:
+    name: Repository structure and documentation
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Required files exist
+        shell: bash
+        run: |
+          set -euo pipefail
+          required=(
+            README.md LICENSE DesktopControlCenter.sln global.json
+            Directory.Build.props Directory.Packages.props .editorconfig
+            docs/ARCHITECTURE.md docs/BUILD.md docs/TESTING.md
+            docs/SECURITY.md docs/FEATURES.md docs/RELEASES.md docs/ROADMAP.md
+            scripts/validate.ps1 scripts/package.ps1
+            .github/dependabot.yml
+            .github/workflows/ci.yml
+            .github/workflows/code-quality.yml
+            .github/workflows/release.yml
+          )
+          missing=0
+          for f in "${required[@]}"; do
+            if [[ ! -f "$f" ]]; then echo "::error file=$f::required file is missing"; missing=1; fi
+          done
+          exit $missing
+
+      - name: No build output committed
+        shell: bash
+        run: |
+          set -euo pipefail
+          offenders=$(git ls-files | grep -E '(^|/)(bin|obj|artifacts)/|\.(dll|pdb|exe|nupkg|db|db-wal|db-shm)$' | grep -v '^scripts/' || true)
+          if [[ -n "$offenders" ]]; then
+            echo "::error::Build output or local data file is tracked:"
+            echo "$offenders"
+            exit 1
+          fi
+          echo 'No build output or local database files are tracked.'
+
+      - name: No personal data paths committed
+        shell: bash
+        run: |
+          set -euo pipefail
+          if git ls-files | grep -iE '\.(log|sqlite|sqlite3|trx|cobertura\.xml)$'; then
+            echo "::error::Logs or local data files are tracked."
+            exit 1
+          fi
+          echo 'No logs or local data files are tracked.'
+
+  dependencies-and-security:
+    name: Dependency review and workflow validation
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+          cache: true
+          cache-dependency-path: '**/Directory.Packages.props'
+
+      - name: Check whether dependency review is available
+        id: dependency-graph
+        shell: bash
+        run: |
+          set -euo pipefail
+          # The Dependency Graph is a repository setting that only the owner can
+          # enable (the API refuses with 403 for app tokens), so probe for it and
+          # degrade to the static scan below rather than failing every PR.
+          if gh api "repos/${{ github.repository }}/dependency-graph/sbom" >/dev/null 2>&1; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::Dependency Graph is not enabled for this repository, so dependency review is skipped. Enable it under Settings -> Code security and analysis to activate this gate."
+          fi
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Review pull request dependencies
+        if: github.event_name == 'pull_request' && steps.dependency-graph.outputs.available == 'true'
+        uses: actions/dependency-review-action@v4
+        with:
+          fail-on-severity: high
+
+      - name: Restore
+        run: dotnet restore DesktopControlCenter.sln
+
+      - name: Scan direct package references
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Offline fallback: every centrally pinned package must resolve and no
+          # reference may carry an inline, unpinned version.
+          if grep -rn --include=*.csproj -E '<PackageReference[^>]*Version=' .; then
+            echo "::error::Package references must be versioned centrally in Directory.Packages.props."
+            exit 1
+          fi
+
+          packages=$(grep -oP 'PackageVersion\s+Include="\K[^"]+' Directory.Packages.props | sort -u)
+          echo "$packages" | sed 's/^/  /'
+          if [[ -z "$packages" ]]; then
+            echo "::error::No central package versions found."
+            exit 1
+          fi
+
+          dotnet list package --deprecated --include-transitive > deprecated.txt || true
+          if grep -qE '\| (Deprecated|CriticalBugs)' deprecated.txt; then
+            echo "::warning::Deprecated or buggy packages detected:"
+            grep -E '\| (Deprecated|CriticalBugs)' deprecated.txt
+          fi
+
+          dotnet list package --outdated > outdated.txt || true
+          echo "Outdated package count: $(grep -c '>' outdated.txt || true)"
+
+      - name: Validate workflow YAML
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import glob, sys, yaml
+
+          failures = 0
+          for path in sorted(glob.glob('.github/workflows/*.yml')):
+              with open(path, encoding='utf-8') as handle:
+                  try:
+                      doc = yaml.safe_load(handle)
+                  except yaml.YAMLError as error:
+                      print(f'::error file={path}::invalid YAML: {error}')
+                      failures += 1
+                      continue
+
+              if not isinstance(doc, dict) or 'jobs' not in doc:
+                  print(f'::error file={path}::no jobs block')
+                  failures += 1
+                  continue
+
+              # `on` is parsed as the boolean True by YAML 1.1 in some parsers;
+              # accept either spelling so the check stays portable.
+              if 'on' not in doc and True not in doc:
+                  print(f'::error file={path}::no trigger block')
+                  failures += 1
+                  continue
+
+              for job_name, job in doc['jobs'].items():
+                  if 'runs-on' not in job:
+                      print(f'::error file={path}::job {job_name} has no runs-on')
+                      failures += 1
+                  if 'steps' not in job:
+                      print(f'::error file={path}::job {job_name} has no steps')
+                      failures += 1
+
+              print(f'{path}: {len(doc["jobs"])} job(s) validated')
+
+          sys.exit(1 if failures else 0)
+          PY
+
+      - name: Scan for hard-coded secrets
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Focused patterns. This is deliberately narrow — a broad entropy scan
+          # produces noise in a repository full of base64-free, offline code.
+          patterns=(
+            'ghp_[A-Za-z0-9]{36}'
+            'github_pat_[A-Za-z0-9_]{22,}'
+            'AKIA[0-9A-Z]{16}'
+            '-----BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY-----'
+            'xox[baprs]-[A-Za-z0-9-]{10,}'
+            'sk-[A-Za-z0-9]{32,}'
+            'AccountKey=[A-Za-z0-9+/=]{40,}'
+            'password\s*=\s*["'"'"'][^"'"'"']{8,}["'"'"']'
+          )
+
+          found=0
+          for pattern in "${patterns[@]}"; do
+            if git grep -nIE "$pattern" -- . ':!*.md' ':!.github/workflows/*' 2>/dev/null; then
+              echo "::error::Possible credential matching pattern: $pattern"
+              found=1
+            fi
+          done
+
+          if [[ $found -ne 0 ]]; then exit 1; fi
+          echo 'No credential patterns found.'
+
+      - name: No network dependencies at runtime
+        shell: bash
+        run: |
+          set -euo pipefail
+          # The product is offline-only. A runtime HTTP client dependency in the
+          # shipped application would break that promise, so fail the build.
+          if grep -rn --include=*.cs -E 'new\s+HttpClient|System\.Net\.Http\.HttpClient' src/DesktopControlCenter.App src/DesktopControlCenter.Infrastructure src/DesktopControlCenter.SystemMonitor src/DesktopControlCenter.Productivity src/DesktopControlCenter.Launcher; then
+            echo "::error::A runtime HttpClient was found; the app must stay offline-only."
+            exit 1
+          fi
+          echo 'No runtime HTTP clients found.'

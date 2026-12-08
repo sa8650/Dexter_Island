@@ -1,0 +1,24 @@
+<Application x:Class="DesktopControlCenter.App.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:converters="clr-namespace:DesktopControlCenter.App.Converters"
+             ShutdownMode="OnExplicitShutdown">
+  <Application.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="Themes/Tokens.xaml" />
+        <ResourceDictionary Source="Themes/Colors.Dark.xaml" />
+        <ResourceDictionary Source="Themes/Controls.xaml" />
+      </ResourceDictionary.MergedDictionaries>
+      <!-- View converters are application-scoped so no view can reference one
+           that it forgot to declare. -->
+      <converters:BoolToVisibilityConverter x:Key="BoolToVisibility" />
+      <converters:BoolToVisibilityConverter x:Key="InverseBoolToVisibility" Invert="True" />
+      <converters:RatioToBrushConverter x:Key="RatioToBrush" />
+      <converters:RatioToWidthConverter x:Key="RatioToWidth" />
+      <converters:EnumEqualsConverter x:Key="EnumEquals" />
+      <converters:StringNotEmptyConverter x:Key="StringNotEmpty" />
+      <converters:CountdownConverter x:Key="Countdown" />
+    </ResourceDictionary>
+  </Application.Resources>
+</Application>

@@ -1,0 +1,52 @@
+<Project>
+
+  <!--
+    Shared build configuration for every project in the solution.
+    Keeping this centralised guarantees that the desktop application, the
+    module libraries and the test projects are compiled with identical
+    language, analyzer and packaging settings.
+  -->
+  <PropertyGroup>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Deterministic>true</Deterministic>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <AnalysisLevel>latest-recommended</AnalysisLevel>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <!--
+      CS1591 is suppressed because the WPF compiler generates public types that
+      cannot carry XML documentation. Public domain APIs are documented manually.
+    -->
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+    <DebugType>embedded</DebugType>
+  </PropertyGroup>
+
+  <!-- Product metadata, shared by the application and the installer scripts. -->
+  <PropertyGroup>
+    <Product>Desktop Control Center</Product>
+    <AssemblyName Condition="'$(AssemblyName)' == ''">$(MSBuildProjectName)</AssemblyName>
+    <RootNamespace Condition="'$(RootNamespace)' == ''">$(MSBuildProjectName)</RootNamespace>
+    <Company>Dexter Island</Company>
+    <Authors>Dexter Island</Authors>
+    <Copyright>Copyright (c) 2026 Dexter Island</Copyright>
+    <VersionPrefix>1.0.0</VersionPrefix>
+    <Version Condition="'$(Version)' == ''">$(VersionPrefix)</Version>
+    <NeutralLanguage>en-US</NeutralLanguage>
+    <RepositoryType>git</RepositoryType>
+    <RepositoryUrl>https://github.com/sa8650/Dexter_Island</RepositoryUrl>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+  </PropertyGroup>
+
+  <!-- Only test projects need to be discoverable; libraries are internal. -->
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <Optimize>true</Optimize>
+    <ContinuousIntegrationBuild Condition="'$(GITHUB_ACTIONS)' == 'true'">true</ContinuousIntegrationBuild>
+  </PropertyGroup>
+
+</Project>

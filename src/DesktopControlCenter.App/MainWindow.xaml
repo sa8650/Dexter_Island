@@ -1,0 +1,230 @@
+<Window x:Class="DesktopControlCenter.App.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:views="clr-namespace:DesktopControlCenter.App.Views"
+        xmlns:tb="clr-namespace:H.NotifyIcon;assembly=H.NotifyIcon.Wpf"
+        Title="Desktop Control Center"
+        Width="440" Height="76"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        ShowInTaskbar="False"
+        Topmost="True"
+        ResizeMode="NoResize"
+        WindowStartupLocation="Manual"
+        UseLayoutRounding="True"
+        SnapsToDevicePixels="True"
+        AutomationProperties.Name="Desktop Control Center"
+        AutomationProperties.HelpText="Press Control Shift Space to expand or collapse the control centre">
+
+
+  <Grid>
+    <!--
+      Tray icon. Owned by the window so its lifetime matches the application; the
+      context menu mirrors the panel's own commands and never introduces actions
+      that do not exist elsewhere.
+    -->
+    <tb:TaskbarIcon x:Name="TrayIcon"
+                    ToolTipText="Desktop Control Center"
+                    NoLeftClickDelay="True"
+                    TrayLeftMouseUp="OnTrayIconClicked">
+      <tb:TaskbarIcon.ContextMenu>
+        <ContextMenu>
+          <MenuItem Header="Open control centre" Click="OnTrayOpenClicked" />
+          <MenuItem Header="Launcher" Click="OnTrayLauncherClicked" />
+          <Separator />
+          <MenuItem Header="Settings" Click="OnTraySettingsClicked" />
+          <Separator />
+          <MenuItem Header="Exit" Click="OnTrayExitClicked" />
+        </ContextMenu>
+      </tb:TaskbarIcon.ContextMenu>
+    </tb:TaskbarIcon>
+
+    <!-- Collapsed pill -->
+    <Border x:Name="PillHost"
+            CornerRadius="{StaticResource Radius.Pill}"
+            Background="{StaticResource Brush.SurfaceRaised}"
+            BorderBrush="{StaticResource Brush.Border}"
+            BorderThickness="1"
+            Effect="{StaticResource Effect.ShadowMd}"
+            Margin="10"
+            MouseLeftButtonDown="OnPillClicked"
+            Cursor="Hand"
+            Visibility="{Binding IsCollapsed, Converter={StaticResource BoolToVisibility}}">
+      <Grid Margin="16,9">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="Auto" />
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+
+        <Grid Width="18" Height="18" VerticalAlignment="Center">
+          <Ellipse Width="18" Height="18" Fill="{StaticResource Brush.AccentSoft}" />
+          <Ellipse Width="8" Height="8" Fill="{StaticResource Brush.Accent}" />
+        </Grid>
+
+        <TextBlock Grid.Column="1"
+                   Margin="10,0"
+                   VerticalAlignment="Center"
+                   Style="{StaticResource Text.Body}"
+                   FontWeight="SemiBold"
+                   Text="{Binding ProductName}" />
+
+        <Border Grid.Column="2"
+                VerticalAlignment="Center"
+                Background="{StaticResource Brush.SurfaceSunken}"
+                CornerRadius="{StaticResource Radius.Pill}"
+                Padding="8,3">
+          <TextBlock Style="{StaticResource Text.Caption}"
+                     FontFamily="{StaticResource Font.Mono}"
+                     Text="{Binding HotkeyHint}" />
+        </Border>
+      </Grid>
+    </Border>
+
+    <!-- Expanded panel -->
+    <Border x:Name="PanelHost"
+            CornerRadius="{StaticResource Radius.Xl}"
+            Background="{StaticResource Brush.Surface}"
+            BorderBrush="{StaticResource Brush.Border}"
+            BorderThickness="1"
+            Effect="{StaticResource Effect.ShadowLg}"
+            Margin="10"
+            Visibility="{Binding IsExpanded, Converter={StaticResource BoolToVisibility}}"
+            RenderTransformOrigin="0.5,0">
+      <Border.RenderTransform>
+        <ScaleTransform x:Name="PanelScale" ScaleX="1" ScaleY="1" />
+      </Border.RenderTransform>
+
+      <Grid>
+        <Grid.RowDefinitions>
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="*" />
+          <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- Header: title, theme, collapse and hide -->
+        <Border Grid.Row="0"
+                Padding="18,14"
+                BorderBrush="{StaticResource Brush.Border}"
+                BorderThickness="0,0,0,1"
+                MouseLeftButtonDown="OnHeaderDrag">
+          <Grid>
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="Auto" />
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <Grid Width="24" Height="24" VerticalAlignment="Center">
+              <Ellipse Width="24" Height="24" Fill="{StaticResource Brush.AccentSoft}" />
+              <Ellipse Width="10" Height="10" Fill="{StaticResource Brush.Accent}" />
+            </Grid>
+
+            <StackPanel Grid.Column="1" Margin="12,0" VerticalAlignment="Center">
+              <TextBlock Style="{StaticResource Text.Label}" Text="{Binding ProductName}" />
+              <TextBlock Style="{StaticResource Text.Caption}"
+                         Text="{Binding ActiveViewModel.StatusMessage, TargetNullValue='Local-first. Nothing leaves this device.'}" />
+            </StackPanel>
+
+            <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+              <Button Style="{StaticResource Button.Icon}"
+                      ToolTip="Switch light or dark theme"
+                      AutomationProperties.Name="Switch theme"
+                      Command="{Binding ToggleThemeCommand}"
+                      Content="&#xE793;" />
+              <Button Style="{StaticResource Button.Icon}"
+                      ToolTip="Collapse to the pill"
+                      AutomationProperties.Name="Collapse panel"
+                      Command="{Binding CollapseCommand}"
+                      Content="&#xE70E;" />
+              <Button Style="{StaticResource Button.Icon}"
+                      ToolTip="Hide to the system tray"
+                      AutomationProperties.Name="Hide to tray"
+                      Command="{Binding HideCommand}"
+                      Content="&#xE71F;" />
+            </StackPanel>
+          </Grid>
+        </Border>
+
+        <!-- Destination content -->
+        <Grid Grid.Row="1">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+
+          <!-- Navigation rail -->
+          <Border Grid.Column="0"
+                  Width="150"
+                  Padding="10,12"
+                  BorderBrush="{StaticResource Brush.Border}"
+                  BorderThickness="0,0,1,0">
+            <ItemsControl ItemsSource="{Binding Navigation}" Focusable="False">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Button x:Name="NavButton"
+                          Margin="0,1"
+                          Style="{StaticResource Button.Nav}"
+                          Command="{Binding DataContext.NavigateCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                          CommandParameter="{Binding Destination}"
+                          AutomationProperties.Name="{Binding Label}">
+                    <StackPanel Orientation="Horizontal">
+                      <TextBlock Text="{Binding Glyph}"
+                                 FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
+                                 FontSize="14"
+                                 VerticalAlignment="Center" />
+                      <TextBlock Text="{Binding Label}" Margin="10,0,0,0" VerticalAlignment="Center" />
+                    </StackPanel>
+                  </Button>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </Border>
+
+          <!-- Active destination -->
+          <Grid Grid.Column="1" Margin="0">
+            <views:OverviewView DataContext="{Binding ActiveViewModel}"
+                                Visibility="{Binding IsOverviewSelected, Converter={StaticResource BoolToVisibility}}" />
+            <views:LauncherView DataContext="{Binding ActiveViewModel}"
+                                Visibility="{Binding IsLauncherSelected, Converter={StaticResource BoolToVisibility}}" />
+            <views:NotesView DataContext="{Binding ActiveViewModel}"
+                             Visibility="{Binding IsNotesSelected, Converter={StaticResource BoolToVisibility}}" />
+            <views:TasksView DataContext="{Binding ActiveViewModel}"
+                             Visibility="{Binding IsTasksSelected, Converter={StaticResource BoolToVisibility}}" />
+            <views:ClipboardView DataContext="{Binding ActiveViewModel}"
+                                 Visibility="{Binding IsClipboardSelected, Converter={StaticResource BoolToVisibility}}" />
+            <views:ToolsView DataContext="{Binding ActiveViewModel}"
+                             Visibility="{Binding IsToolsSelected, Converter={StaticResource BoolToVisibility}}" />
+            <views:SettingsView DataContext="{Binding ActiveViewModel}"
+                                Visibility="{Binding IsSettingsSelected, Converter={StaticResource BoolToVisibility}}" />
+          </Grid>
+        </Grid>
+
+        <!-- Footer -->
+        <Border Grid.Row="2"
+                Padding="16,10"
+                BorderBrush="{StaticResource Brush.Border}"
+                BorderThickness="0,1,0,0">
+          <Grid>
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <TextBlock Style="{StaticResource Text.Caption}"
+                       VerticalAlignment="Center"
+                       TextTrimming="CharacterEllipsis"
+                       Text="{Binding ActiveViewModel.ErrorMessage, TargetNullValue='All data stays on this device.'}" />
+
+            <Button Grid.Column="1"
+                    Style="{StaticResource Button.Ghost}"
+                    FontSize="{StaticResource FontSize.Caption}"
+                    Command="{Binding ExitCommand}"
+                    Content="Quit" />
+          </Grid>
+        </Border>
+      </Grid>
+    </Border>
+  </Grid>
+</Window>
