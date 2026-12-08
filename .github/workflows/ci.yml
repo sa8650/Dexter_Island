@@ -94,15 +94,36 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path artifacts/test-results | Out-Null
-          dotnet test DesktopControlCenter.sln `
-            --configuration $env:CONFIGURATION `
-            --no-build `
-            --logger "trx" `
-            --results-directory artifacts/test-results `
-            --collect "XPlat Code Coverage" `
-            -- DataCollectionRunSettings.DataCollectors.DataCollector.Configuration.Format=cobertura `
-            2>&1 | Tee-Object -FilePath artifacts/test-results/test-output.log
-          exit $LASTEXITCODE
+          $log = "artifacts/test-results/test-output.log"
+          $projects = @(Get-ChildItem -Path tests -Filter *.csproj -Recurse | Sort-Object Name)
+          Write-Host "Running $($projects.Count) test project(s)."
+
+          # Each project runs on its own so its TRX lands in its own directory under
+          # its own name. A single solution-wide run names the files from a
+          # second-resolution timestamp, so two projects finishing in the same
+          # second overwrite each other and their results vanish -- which is exactly
+          # how a failing suite once looked like a shorter, passing one.
+          foreach ($project in $projects) {
+            $name = $project.BaseName
+            $results = "artifacts/test-results/$name"
+            New-Item -ItemType Directory -Force -Path $results | Out-Null
+            Write-Host "::group::$name"
+
+            dotnet test $project.FullName `
+              --configuration $env:CONFIGURATION `
+              --no-build `
+              --logger "trx;LogFileName=$name.trx" `
+              --results-directory $results `
+              --collect "XPlat Code Coverage" `
+              -- DataCollectionRunSettings.DataCollectors.DataCollector.Configuration.Format=cobertura `
+              2>&1 | Tee-Object -FilePath $log -Append
+
+            Write-Host "::endgroup::"
+          }
+
+          # The solution was built by the previous step, so --no-build is safe here.
+          # The verdict is decided from the TRX files, not from this exit code.
+          exit 0
 
       # dotnet test only sets a non-zero exit code when a logger reports the
       # failures, which needs a token the workflow does not carry. The TRX files
@@ -131,7 +152,7 @@ jobs:
               $filePassed = [int]$counters.GetAttribute('passed')
               Write-Host "$($file.Name): total=$fileTotal failed=$fileFailed"
 
-              $table += "$($file.BaseName)=$fileTotal"
+              $table += "$($file.BaseName -replace '^results', '')=$fileTotal"
 
               $failed += $fileFailed
               $total += $fileTotal
