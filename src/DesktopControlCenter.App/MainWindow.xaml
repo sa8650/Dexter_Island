@@ -155,6 +155,8 @@
             </StackPanel>
 
             <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+              <!-- The battery chip is the first thing to go at compact widths: it
+                   is informational, while every icon button is an action. -->
               <Border VerticalAlignment="Center"
                       Margin="0,0,8,0"
                       Padding="8,3"
@@ -162,8 +164,22 @@
                       Background="{StaticResource Brush.SurfaceRaised}"
                       BorderBrush="{StaticResource Brush.Border}"
                       BorderThickness="1"
-                      ToolTip="Battery status"
-                      Visibility="{Binding HasBattery, Converter={StaticResource BoolToVisibility}}">
+                      ToolTip="Battery status">
+                <Border.Style>
+                  <Style TargetType="Border">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                    <Style.Triggers>
+                      <!-- Shown only when there is a battery AND room for it. -->
+                      <MultiDataTrigger>
+                        <MultiDataTrigger.Conditions>
+                          <Condition Binding="{Binding HasBattery}" Value="True" />
+                          <Condition Binding="{Binding Layout.IsCompact}" Value="False" />
+                        </MultiDataTrigger.Conditions>
+                        <Setter Property="Visibility" Value="Visible" />
+                      </MultiDataTrigger>
+                    </Style.Triggers>
+                  </Style>
+                </Border.Style>
                 <StackPanel Orientation="Horizontal">
                   <TextBlock Text="&#xE83F;"
                              FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"

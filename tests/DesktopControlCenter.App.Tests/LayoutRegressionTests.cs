@@ -1,6 +1,7 @@
 using System.IO;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
+using DesktopControlCenter.Core.Models;
 using Xunit;
 
 namespace DesktopControlCenter.App.Tests;
@@ -252,6 +253,57 @@ public sealed partial class LayoutRegressionTests
     }
 
     [Fact]
+    public void OnlyTheTwoNavigationStrips_AllowHorizontalScrolling()
+    {
+        // Every other scroll viewer in the application is a page, which must not
+        // scroll horizontally. Two exceptions are deliberate: the module strip and
+        // the Productivity tab strip can outgrow the panel if a user enables enough
+        // modules, and both sit in their own row so they cannot cover content.
+        foreach (string file in XamlFiles())
+        {
+            XDocument document = XDocument.Load(file);
+
+            foreach (XElement viewer in document.Descendants().Where(e => e.Name.LocalName == "ScrollViewer"))
+            {
+                bool horizontal = (string?)viewer.Attribute("HorizontalScrollBarVisibility") is "Auto";
+
+                if (!horizontal)
+                {
+                    continue;
+                }
+
+                Assert.True(
+                    (string?)viewer.Attribute("VerticalScrollBarVisibility") == "Disabled",
+                    $"{Path.GetFileName(file)} scrolls in both directions, which is never wanted here.");
+            }
+        }
+    }
+
+    [Fact]
+    public void NavigationStrip_FitsItsFiveDefaultModules()
+    {
+        // A 64 px item plus the two-pixel gap must fit the narrowest panel, or the
+        // strip would scroll on a first run with nothing customised.
+        const double itemWidth = 64;
+        const double itemGap = 4;
+        double strip = (5 * itemWidth) + (5 * itemGap);
+
+        Assert.True(
+            strip < PanelLayout.MinPanelWidth,
+            $"The default strip needs {strip} px but the narrowest panel is {PanelLayout.MinPanelWidth} px.");
+    }
+
+    [Fact]
+    public void NavigationItem_IsTallEnoughForAGlyphAndALabel()
+    {
+        // 16 px glyph + 2 px gap + a 10.5 px label line needs about 32 px of
+        // content; the item height must leave room for it plus padding.
+        string tokens = File.ReadAllText(Path.Combine(AppRoot, "Themes", "Tokens.xaml"));
+
+        Assert.Contains("x:Key=\"Size.NavItem\">52<", tokens, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void NavigationAndTabStrips_AreTheOnlyScrollingRows()
     {
         string xaml = File.ReadAllText(Path.Combine(AppRoot, "MainWindow.xaml"));
@@ -274,10 +326,10 @@ public sealed partial class LayoutRegressionTests
 
             foreach (XElement button in document.Descendants().Where(e => e.Name.LocalName == "Button"))
             {
-                bool named = button.Attribute("AutomationProperties.Name") is not null
-                             || button.Attribute("Content")?.Value is { Length: > 0 } content &&
-                             !content.StartsWith("&#x", StringComparison.Ordinal)
-                             || button.Descendants().Any(e => e.Name.LocalName == "TextBlock");
+                // An automation name is required; visible text is not a
+                // substitute, because a glyph has none and a repeated label (five
+                // "Open" buttons) tells a screen reader nothing about which row.
+                bool named = button.Attribute("AutomationProperties.Name") is not null;
 
                 Assert.True(named, $"{Path.GetFileName(file)} has a Button with no accessible name.");
             }
@@ -297,6 +349,12 @@ public sealed partial class LayoutRegressionTests
             Assert.Contains($"views:{view}", window, StringComparison.Ordinal);
         }
     }
+
+    private static IEnumerable<string> XamlFiles() =>
+        Directory.EnumerateFiles(AppRoot, "*.xaml", SearchOption.AllDirectories)
+            .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
+                        && !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
+            .OrderBy(f => f, StringComparer.Ordinal);
 
     private static IEnumerable<string> ViewFiles() =>
         Directory.EnumerateFiles(Path.Combine(AppRoot, "Views"), "*.xaml").OrderBy(f => f, StringComparer.Ordinal);

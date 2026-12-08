@@ -148,7 +148,20 @@
         <StackPanel>
           <TextBlock Style="{StaticResource Text.Caption}" Text="Optional hardware sensors" />
 
-          <UniformGrid Columns="2" Margin="0,8,0,0">
+          <!-- Two columns when there is room, one when there is not: a fixed
+               two-column grid forces the longer labels ("Unavailable on this
+               device") to clip at compact widths. -->
+          <UniformGrid Margin="0,8,0,0">
+            <UniformGrid.Style>
+              <Style TargetType="UniformGrid">
+                <Setter Property="Columns" Value="2" />
+                <Style.Triggers>
+                  <DataTrigger Binding="{Binding DataContext.Layout.IsCompact, RelativeSource={RelativeSource AncestorType=Window}}" Value="True">
+                    <Setter Property="Columns" Value="1" />
+                  </DataTrigger>
+                </Style.Triggers>
+              </Style>
+            </UniformGrid.Style>
             <StackPanel Margin="0,0,12,8">
               <TextBlock Style="{StaticResource Text.Caption}" Text="GPU usage" />
               <TextBlock Style="{StaticResource Text.Body}" Text="{Binding GpuText}" TextTrimming="CharacterEllipsis" />

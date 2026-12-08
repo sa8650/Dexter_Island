@@ -58,6 +58,7 @@ public partial class MainWindow : Window, ITrayIconHandle
         _logger = services.GetRequiredService<ILogger<MainWindow>>();
 
         DataContext = _viewModel;
+        PanelHost.SizeChanged += OnPanelSizeChanged;
         TrayIcon.IconSource = new System.Windows.Media.Imaging.BitmapImage(
             new Uri("pack://application:,,,/Resources/app.ico"));
 
@@ -173,12 +174,20 @@ public partial class MainWindow : Window, ITrayIconHandle
         Left = finalLeft;
         Top = finalTop;
 
-        RealizedSize = (width, height);
-        _viewModel.Layout.Update(width);
     }
 
-    /// <summary>The size last applied to the window; used while animating.</summary>
-    private (double Width, double Height) RealizedSize { get; set; } = (NotchWidth, NotchHeight);
+    /// <summary>
+    /// Feeds the panel's own width to the responsive layout state.
+    /// </summary>
+    /// <remarks>
+    /// The measurement comes from the panel border, not from the window, because
+    /// the window also carries the outer margin. Classifying the window width
+    /// would put the breakpoint boundary in the wrong place by that margin, and
+    /// firing on <c>SizeChanged</c> keeps the breakpoint correct throughout the
+    /// expand animation rather than only at the end.
+    /// </remarks>
+    private void OnPanelSizeChanged(object sender, SizeChangedEventArgs e) =>
+        _viewModel.Layout.Update(e.NewSize.Width);
 
     private (double Width, double Height) AppliedSize(bool expanded) =>
         expanded
@@ -227,7 +236,6 @@ public partial class MainWindow : Window, ITrayIconHandle
 
         // Follow the animated size so the window stays centred on its anchor for
         // the whole animation instead of jumping at the end.
-        RealizedSize = (targetWidth, targetHeight);
         ApplyPlacement();
     }
 

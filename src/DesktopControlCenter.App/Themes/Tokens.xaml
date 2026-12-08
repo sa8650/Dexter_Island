@@ -44,8 +44,8 @@
 
   <!-- Component dimensions. These keep every screen's rhythm identical and are
        what the layout tests assert against. -->
-  <sys:Double x:Key="Size.NavBar">56</sys:Double>
-  <sys:Double x:Key="Size.NavItem">44</sys:Double>
+  <sys:Double x:Key="Size.NavBar">64</sys:Double>
+  <sys:Double x:Key="Size.NavItem">52</sys:Double>
   <sys:Double x:Key="Size.Header">56</sys:Double>
   <sys:Double x:Key="Size.ControlMin">32</sys:Double>
   <sys:Double x:Key="Size.CardMin">96</sys:Double>
