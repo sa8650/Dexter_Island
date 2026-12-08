@@ -184,14 +184,14 @@ public sealed partial class ToolsViewModel : ViewModels.ViewModelBase
     /// <summary>Operator command.</summary>
     /// <param name="op">Operator name: add, subtract, multiply or divide.</param>
     [RelayCommand]
-    private void CalculatorApplyOperator(string op)
+    private void CalculatorOperator(string op)
     {
-        Productivity.Calculator.CalculatorOperator? parsed = op?.ToLowerInvariant() switch
+        global::DesktopControlCenter.Productivity.Calculator.CalculatorOperator? parsed = op?.ToLowerInvariant() switch
         {
-            "add" => Productivity.Calculator.CalculatorOperator.Add,
-            "subtract" => Productivity.Calculator.CalculatorOperator.Subtract,
-            "multiply" => Productivity.Calculator.CalculatorOperator.Multiply,
-            "divide" => Productivity.Calculator.CalculatorOperator.Divide,
+            "add" => global::DesktopControlCenter.Productivity.Calculator.CalculatorOperator.Add,
+            "subtract" => global::DesktopControlCenter.Productivity.Calculator.CalculatorOperator.Subtract,
+            "multiply" => global::DesktopControlCenter.Productivity.Calculator.CalculatorOperator.Multiply,
+            "divide" => global::DesktopControlCenter.Productivity.Calculator.CalculatorOperator.Divide,
             _ => null,
         };
 

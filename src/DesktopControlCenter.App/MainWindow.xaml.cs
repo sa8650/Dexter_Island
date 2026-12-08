@@ -64,14 +64,11 @@ public partial class MainWindow : Window, TrayIconHandle
     /// <inheritdoc />
     public void ShowBalloon(string title, string message, bool isWarning)
     {
-        if (isWarning)
-        {
-            TrayIcon.ShowNotification(title, message, H.NotifyIcon.NotificationIcon.Warning);
-        }
-        else
-        {
-            TrayIcon.ShowNotification(title, message);
-        }
+        // The tray balloon is the only local notification channel available
+        // without registering a Windows app identity. The severity is reflected
+        // in the title so the call stays on the library's stable surface.
+        string prefix = isWarning ? "Warning: " : string.Empty;
+        TrayIcon.ShowNotification(prefix + title, message);
     }
 
     /// <summary>Expands the panel and brings it to the foreground.</summary>
