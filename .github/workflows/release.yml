@@ -103,7 +103,7 @@ jobs:
           ./scripts/package.ps1 -Version '${{ steps.version.outputs.semver }}' -PublishDirectory 'artifacts/publish' -SkipInstaller
 
       - name: Upload portable ZIP artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: portable-zip
           path: artifacts/release/*.zip
@@ -168,7 +168,7 @@ jobs:
           }
 
       - name: Upload installer artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: installer
           path: artifacts/release/*.exe
