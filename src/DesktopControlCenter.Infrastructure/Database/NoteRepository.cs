@@ -10,13 +10,13 @@ public sealed class NoteRepository : INoteRepository
 {
     private const string SelectColumns = "id, title, body, is_pinned, created_at, modified_at";
 
-    private readonly IDatabase _database;
+    private readonly SqliteDatabase _database;
     private readonly ILogger<NoteRepository> _logger;
 
     /// <summary>Creates the repository.</summary>
     /// <param name="database">Database owner.</param>
     /// <param name="logger">Logger for diagnostics.</param>
-    public NoteRepository(IDatabase database, ILogger<NoteRepository> logger)
+    public NoteRepository(SqliteDatabase database, ILogger<NoteRepository> logger)
     {
         _database = database ?? throw new ArgumentNullException(nameof(database));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));

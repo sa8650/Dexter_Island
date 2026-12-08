@@ -174,10 +174,6 @@ public sealed class PomodoroEngine
 }
 
 /// <summary>Describes a completed Pomodoro phase.</summary>
-/// <param name="Completed">Phase that just finished.</param>
-/// <param name="Next">Phase that began.</param>
-/// <param name="CompletedSessions">Sessions completed in the current cycle.</param>
-/// <param name="TotalSessions">Sessions completed since start.</param>
 public sealed class PomodoroPhaseCompletedEventArgs(
     PomodoroPhase completed,
     PomodoroPhase next,

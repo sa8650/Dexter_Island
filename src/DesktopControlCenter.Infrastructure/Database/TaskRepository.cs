@@ -10,13 +10,13 @@ public sealed class TaskRepository : ITaskRepository
 {
     private const string SelectColumns = "id, title, notes, due_date, is_completed, created_at, updated_at";
 
-    private readonly IDatabase _database;
+    private readonly SqliteDatabase _database;
     private readonly ILogger<TaskRepository> _logger;
 
     /// <summary>Creates the repository.</summary>
     /// <param name="database">Database owner.</param>
     /// <param name="logger">Logger for diagnostics.</param>
-    public TaskRepository(IDatabase database, ILogger<TaskRepository> logger)
+    public TaskRepository(SqliteDatabase database, ILogger<TaskRepository> logger)
     {
         _database = database ?? throw new ArgumentNullException(nameof(database));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));

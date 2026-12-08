@@ -7,11 +7,11 @@ namespace DesktopControlCenter.Infrastructure.Database;
 /// <summary>SQLite implementation of <see cref="IPomodoroRepository"/>.</summary>
 public sealed class PomodoroRepository : IPomodoroRepository
 {
-    private readonly IDatabase _database;
+    private readonly SqliteDatabase _database;
 
     /// <summary>Creates the repository.</summary>
     /// <param name="database">Database owner.</param>
-    public PomodoroRepository(IDatabase database) =>
+    public PomodoroRepository(SqliteDatabase database) =>
         _database = database ?? throw new ArgumentNullException(nameof(database));
 
     /// <inheritdoc />

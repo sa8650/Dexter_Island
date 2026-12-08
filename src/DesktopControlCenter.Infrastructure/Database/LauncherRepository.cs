@@ -8,13 +8,13 @@ namespace DesktopControlCenter.Infrastructure.Database;
 /// <summary>SQLite implementation of <see cref="ILauncherRepository"/>.</summary>
 public sealed class LauncherRepository : ILauncherRepository
 {
-    private readonly IDatabase _database;
+    private readonly SqliteDatabase _database;
     private readonly ILogger<LauncherRepository> _logger;
 
     /// <summary>Creates the repository.</summary>
     /// <param name="database">Database owner.</param>
     /// <param name="logger">Logger for diagnostics.</param>
-    public LauncherRepository(IDatabase database, ILogger<LauncherRepository> logger)
+    public LauncherRepository(SqliteDatabase database, ILogger<LauncherRepository> logger)
     {
         _database = database ?? throw new ArgumentNullException(nameof(database));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));

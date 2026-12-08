@@ -100,7 +100,8 @@ public sealed class SqliteDatabase : IDatabase, IDisposable
         }
     }
 
-    /// <inheritdoc />
+    /// <summary>Opens a new connection to the database.</summary>
+    /// <param name="cancellationToken">Cancels the open operation.</param>
     public async Task<SqliteConnection> OpenConnectionAsync(CancellationToken cancellationToken = default)
     {
         if (!_initialized)

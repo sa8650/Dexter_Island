@@ -4,6 +4,11 @@ namespace DesktopControlCenter.Core.Interfaces;
 /// Owns the SQLite database file and applies versioned schema migrations.
 /// Implementations must be safe to call repeatedly and from several threads.
 /// </summary>
+/// <remarks>
+/// The interface deliberately exposes no provider-specific type so that the
+/// Core project stays free of database dependencies. Repositories, which live in
+/// Infrastructure, open their own connections through <see cref="IDatabase"/>.
+/// </remarks>
 public interface IDatabase
 {
     /// <summary>Full path of the database file.</summary>
@@ -15,10 +20,6 @@ public interface IDatabase
     /// <summary>Creates the database file, applies migrations and returns the schema version.</summary>
     /// <param name="cancellationToken">Cancels initialisation.</param>
     Task<int> InitializeAsync(CancellationToken cancellationToken = default);
-
-    /// <summary>Opens a new connection to the database.</summary>
-    /// <param name="cancellationToken">Cancels the open operation.</param>
-    Task<Microsoft.Data.Sqlite.SqliteConnection> OpenConnectionAsync(CancellationToken cancellationToken = default);
 
     /// <summary>Copies the live database into the backups folder and returns the backup path.</summary>
     /// <param name="cancellationToken">Cancels the backup.</param>

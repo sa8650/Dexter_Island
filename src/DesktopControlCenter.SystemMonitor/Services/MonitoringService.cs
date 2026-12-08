@@ -30,7 +30,7 @@ public sealed class MonitoringService : IHostedService, IDisposable
     private MetricsHistory _history;
     private Timer? _timer;
     private int _intervalMs;
-    private SamplingOptions _options;
+    private MetricsAggregator.SamplingOptions _options;
     private bool _suspended;
     private bool _disposed;
 
@@ -182,7 +182,7 @@ public sealed class MonitoringService : IHostedService, IDisposable
     private static int ClampInterval(int milliseconds) =>
         Math.Clamp(milliseconds, Core.Common.SettingsValidator.MinSampleIntervalMs, Core.Common.SettingsValidator.MaxSampleIntervalMs);
 
-    private static SamplingOptions BuildOptions(MonitorSettings monitor) =>
+    private static MetricsAggregator.SamplingOptions BuildOptions(MonitorSettings monitor) =>
         new(monitor.IncludeDiskActivity, monitor.IncludeGpu, monitor.IncludeTemperatures);
 
     /// <summary>Stops the timer and releases the sampling lock.</summary>
