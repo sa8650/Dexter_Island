@@ -1,9 +1,7 @@
 name: dependency-probe
 
-# Temporary workflow used during initial development to discover the exact
-# .NET SDK and NuGet package versions available on the GitHub Windows runner.
-# Results are committed to the `probe-results` branch because the agent
-# sandbox cannot download Actions logs directly.
+# Temporary workflow used during initial development to discover exact NuGet
+# package versions. Removed once Directory.Packages.props is final.
 
 on:
   push:
@@ -20,39 +18,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install .NET 10 SDK
-        uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: '10.0.x'
-
-      - name: Collect results
+      - name: Collect package versions from NuGet flat container
         shell: pwsh
         run: |
-          $out = New-Object System.Collections.Generic.List[string]
-          $out.Add("=== dotnet --version ===")
-          $out.Add((dotnet --version | Out-String).Trim())
-          $out.Add("=== list-sdks ===")
-          $out.Add((dotnet --list-sdks | Out-String).Trim())
-          $out.Add("=== list-runtimes ===")
-          $out.Add((dotnet --list-runtimes | Out-String).Trim())
-          $out.Add("=== runner image ===")
-          $out.Add($env:ImageOS + " " + $env:ImageVersion)
-          $out.Add("=== installer tooling ===")
-          foreach ($p in @(
-              'C:\Program Files (x86)\Inno Setup 6\ISCC.exe',
-              'C:\Program Files\Inno Setup 6\ISCC.exe',
-              'C:\Program Files (x86)\NSIS\makensis.exe',
-              'C:\Program Files\dotnet\dotnet.exe')) {
-            $out.Add(("{0} => {1}" -f $p, (Test-Path $p)))
-          }
-          $out.Add("choco: " + ((Get-Command choco -ErrorAction SilentlyContinue) -ne $null))
-          $out.Add("=== packages ===")
-
-          $packages = @(
+          $ids = @(
             'CommunityToolkit.Mvvm',
             'Microsoft.Extensions.Hosting',
             'Microsoft.Extensions.DependencyInjection',
             'Microsoft.Extensions.Logging.Abstractions',
+            'Microsoft.Extensions.Configuration.Json',
             'Microsoft.Data.Sqlite',
             'Serilog',
             'Serilog.Extensions.Hosting',
@@ -66,32 +40,36 @@ jobs:
             'Microsoft.NET.Test.Sdk',
             'FluentAssertions',
             'NSubstitute',
-            'coverlet.collector'
+            'coverlet.collector',
+            'Microsoft.Windows.SDK.BuildTools'
           )
-          foreach ($p in $packages) {
-            $json = (dotnet package search $p --exact-match --format json 2>&1 | Out-String)
+          $out = New-Object System.Collections.Generic.List[string]
+          foreach ($id in $ids) {
+            $url = "https://api.nuget.org/v3-flatcontainer/" + $id.ToLowerInvariant() + "/index.json"
             try {
-              $parsed = ($json | ConvertFrom-Json)
-              $hit = $parsed.searchResult[0].packages | Where-Object { $_.id -eq $p } | Select-Object -First 1
-              if ($hit) { $out.Add(("PKG {0} => {1}" -f $p, $hit.latestVersion)) }
-              else { $out.Add(("PKG {0} => NOT-FOUND" -f $p)) }
+              $r = Invoke-RestMethod -Uri $url -TimeoutSec 60
+              $stable = @($r.versions | Where-Object { $_ -notmatch '-' })
+              $tail = $stable | Select-Object -Last 6
+              $out.Add(("PKG {0} | stable-count={1} | latest={2} | recent={3}" -f $id, $stable.Count, $stable[-1], ($tail -join ',')))
             } catch {
-              $out.Add(("PKG {0} => PARSE-ERROR" -f $p))
-              $out.Add($json)
+              $out.Add(("PKG {0} | ERROR {1}" -f $id, $_.Exception.Message))
             }
           }
 
-          # Determine the newest stable CommunityToolkit.Mvvm and xunit major versions
-          $out.Add("=== version listings ===")
-          foreach ($p in @('CommunityToolkit.Mvvm','Microsoft.Extensions.Hosting','Microsoft.Data.Sqlite','Serilog','H.NotifyIcon.Wpf','xunit','xunit.runner.visualstudio','Microsoft.NET.Test.Sdk','FluentAssertions','NSubstitute','coverlet.collector','System.Diagnostics.PerformanceCounter')) {
-            $json = (dotnet package search $p --exact-match --format json 2>&1 | Out-String)
-            try {
-              $parsed = ($json | ConvertFrom-Json)
-              $hit = $parsed.searchResult[0].packages | Where-Object { $_.id -eq $p } | Select-Object -First 1
-              if ($hit) { $out.Add(("VERSIONS {0}: {1}" -f $p, ($hit.versions -join ', '))) }
-            } catch {
-              $out.Add(("VERSIONS {0}: n/a" -f $p))
-            }
+          # .NET 10 targeting pack versions available
+          try {
+            $r = Invoke-RestMethod -Uri 'https://api.nuget.org/v3-flatcontainer/microsoft.netcore.app.ref/index.json' -TimeoutSec 60
+            $ten = @($r.versions | Where-Object { $_ -match '^10\.' -and $_ -notmatch '-' })
+            $out.Add(("PKG Microsoft.NETCore.App.Ref 10.x latest=" + $ten[-1]))
+          } catch { $out.Add("PKG Microsoft.NETCore.App.Ref ERROR") }
+
+          # Inno Setup version available on image
+          $iscc = 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe'
+          if (Test-Path $iscc) {
+            $v = (Get-Item $iscc).VersionInfo.FileVersion
+            $out.Add("INNO present=True version=$v")
+          } else {
+            $out.Add("INNO present=False")
           }
 
           New-Item -ItemType Directory -Force -Path probe-out | Out-Null
