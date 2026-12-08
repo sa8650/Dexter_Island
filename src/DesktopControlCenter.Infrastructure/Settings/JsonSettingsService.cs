@@ -1,5 +1,6 @@
 using System.IO;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using DesktopControlCenter.Core.Common;
 using DesktopControlCenter.Core.Interfaces;
 using DesktopControlCenter.Core.Models;
@@ -60,13 +61,29 @@ public sealed class JsonSettingsService : ISettingsService, IDisposable
 
         try
         {
-            await using FileStream stream = new(file, FileMode.Open, FileAccess.Read, FileShare.Read);
-            AppSettings? loaded = await JsonSerializer
-                .DeserializeAsync<AppSettings>(stream, SerializerOptions, cancellationToken)
-                .ConfigureAwait(false);
+            string json = await File.ReadAllTextAsync(file, cancellationToken).ConfigureAwait(false);
 
+            // Upgrade older documents before binding: schema 1 used a numeric
+            // theme that would otherwise be reinterpreted as a preset value.
+            JsonNode? node = JsonNode.Parse(json);
+            bool migrated = node is JsonObject document && SettingsMigration.Apply(document);
+            string effective = migrated && node is JsonObject migratedDocument
+                ? migratedDocument.ToJsonString(SerializerOptions)
+                : json;
+
+            AppSettings? loaded = JsonSerializer.Deserialize<AppSettings>(effective, SerializerOptions);
             _current = SettingsValidator.Normalize(loaded);
-            _logger.LogInformation("Settings loaded from disk.");
+
+            if (migrated)
+            {
+                // Persist immediately so the upgrade happens exactly once.
+                await WriteAtomicAsync(file, _current, cancellationToken).ConfigureAwait(false);
+                _logger.LogInformation("Settings upgraded to schema {Version}.", SettingsMigration.CurrentVersion);
+            }
+            else
+            {
+                _logger.LogInformation("Settings loaded from disk.");
+            }
         }
         catch (OperationCanceledException)
         {
@@ -90,20 +107,7 @@ public sealed class JsonSettingsService : ISettingsService, IDisposable
         try
         {
             _paths.EnsureCreated();
-            string file = _paths.SettingsFile;
-            string temp = file + ".tmp";
-
-            AppSettings snapshot = SettingsValidator.Normalize(_current);
-
-            await using (FileStream stream = new(temp, FileMode.Create, FileAccess.Write, FileShare.None))
-            {
-                await JsonSerializer
-                    .SerializeAsync(stream, snapshot, SerializerOptions, cancellationToken)
-                    .ConfigureAwait(false);
-                await stream.FlushAsync(cancellationToken).ConfigureAwait(false);
-            }
-
-            File.Move(temp, file, overwrite: true);
+            await WriteAtomicAsync(_paths.SettingsFile, _current, cancellationToken).ConfigureAwait(false);
             _logger.LogInformation("Settings saved.");
             return OperationResult.Ok();
         }
@@ -120,6 +124,26 @@ public sealed class JsonSettingsService : ISettingsService, IDisposable
         {
             _writeLock.Release();
         }
+    }
+
+    /// <summary>
+    /// Writes the settings document to a temporary file and then replaces the
+    /// target, so a crash or power loss cannot leave a half-written file.
+    /// </summary>
+    private static async Task WriteAtomicAsync(string file, AppSettings settings, CancellationToken cancellationToken)
+    {
+        string temp = file + ".tmp";
+        AppSettings snapshot = SettingsValidator.Normalize(settings);
+
+        await using (FileStream stream = new(temp, FileMode.Create, FileAccess.Write, FileShare.None))
+        {
+            await JsonSerializer
+                .SerializeAsync(stream, snapshot, SerializerOptions, cancellationToken)
+                .ConfigureAwait(false);
+            await stream.FlushAsync(cancellationToken).ConfigureAwait(false);
+        }
+
+        File.Move(temp, file, overwrite: true);
     }
 
     /// <inheritdoc />

@@ -1,5 +1,4 @@
 using System.ComponentModel;
-using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -7,30 +6,33 @@ using System.Windows.Media;
 using System.Windows.Media.Animation;
 using DesktopControlCenter.App.Themes;
 using DesktopControlCenter.App.ViewModels;
-using DesktopControlCenter.App.Views;
 using DesktopControlCenter.Core.Interfaces;
 using DesktopControlCenter.Core.Models;
-using DesktopControlCenter.Infrastructure.Windows;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
 namespace DesktopControlCenter.App;
 
 /// <summary>
-/// The floating control centre: a collapsed pill that expands into the full
-/// panel.
+/// The floating control centre: a compact notch that expands into the full panel.
 /// </summary>
 /// <remarks>
-/// Code-behind here is limited to window chrome concerns that cannot be
-/// expressed in a view model: DPI-aware placement, the expand/collapse
-/// animation, the tray icon, drag handling and shutdown. Every feature action
-/// is a bound command on <see cref="ShellViewModel"/>.
+/// Code-behind here is limited to window chrome that no view model can own:
+/// DPI-aware placement, the expand/collapse animation, the notch drag, the tray
+/// icon and shutdown. Every feature action is a bound command on
+/// <see cref="ShellViewModel"/>.
+///
+/// Both visual states live in the one window and the window resizes between them;
+/// the notch is not a second window. That is what keeps a single taskbar entry, a
+/// single tray icon and one place where placement is computed.
 /// </remarks>
 public partial class MainWindow : Window, ITrayIconHandle
 {
-    private const double PillWidth = 440;
-    private const double PillHeight = 76;
-    private const double WindowMargin = 10;
+    /// <summary>Width of the collapsed notch, in device-independent pixels.</summary>
+    private const double NotchWidth = 420;
+
+    /// <summary>Height of the collapsed notch.</summary>
+    private const double NotchHeight = 44;
 
     private readonly ShellViewModel _viewModel;
     private readonly IWindowPlacementService _placement;
@@ -65,8 +67,8 @@ public partial class MainWindow : Window, ITrayIconHandle
     public void ShowBalloon(string title, string message, bool isWarning)
     {
         // The tray balloon is the only local notification channel available
-        // without registering a Windows app identity. The severity is reflected
-        // in the title so the call stays on the library's stable surface.
+        // without registering a Windows app identity. Severity is reflected in the
+        // title so the call stays on the library's stable surface.
         string prefix = isWarning ? "Warning: " : string.Empty;
         TrayIcon.ShowNotification(prefix + title, message);
     }
@@ -74,18 +76,18 @@ public partial class MainWindow : Window, ITrayIconHandle
     /// <summary>Expands the panel and brings it to the foreground.</summary>
     public void ExpandPanel() => _ = _viewModel.ExpandAsync();
 
-    /// <summary>Collapses the panel back to the pill.</summary>
+    /// <summary>Collapses the panel back to the notch.</summary>
     public void CollapsePanel() => _viewModel.Collapse();
 
     /// <summary>Toggles between the two states; used by the global shortcut.</summary>
     public void TogglePanel() => _ = _viewModel.ToggleAsync();
 
-    /// <summary>Reveals the window and navigates to a destination.</summary>
-    /// <param name="destination">Destination to show.</param>
-    public void RevealDestination(ShellDestination destination)
+    /// <summary>Reveals the window and navigates to a module.</summary>
+    /// <param name="module">Module to show.</param>
+    public void RevealModule(ShellModule module)
     {
         ShowFromTray();
-        Dispatcher.Invoke(() => _ = _viewModel.NavigateAsync(destination));
+        Dispatcher.Invoke(() => _ = _viewModel.NavigateAsync(module));
     }
 
     /// <summary>Shows the window again after it was hidden to the tray.</summary>
@@ -101,6 +103,7 @@ public partial class MainWindow : Window, ITrayIconHandle
             WindowState = WindowState.Normal;
         }
 
+        ApplySize(_viewModel.IsExpanded);
         ApplyPlacement();
         Activate();
     }
@@ -123,6 +126,7 @@ public partial class MainWindow : Window, ITrayIconHandle
 
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
+        ApplySize(_viewModel.IsExpanded);
         ApplyPlacement();
         _viewModel.Initialize();
         _instanceGuard.StartListening();
@@ -141,33 +145,45 @@ public partial class MainWindow : Window, ITrayIconHandle
         }
     }
 
+    /// <summary>
+    /// Places the window for its current state.
+    /// </summary>
+    /// <remarks>
+    /// The previous implementation built a throwaway <see cref="PanelSettings"/>
+    /// for the collapsed notch, which meant the user's chosen anchor, monitor and
+    /// size were ignored. This reads the real settings so the notch and the panel
+    /// both respect what the user configured, and only the size differs between
+    /// the two states.
+    /// </remarks>
     private void ApplyPlacement()
     {
-        PanelSettings panel = _viewModel.IsExpanded
-            ? new PanelSettings
-            {
-                PanelWidth = _viewModel.PanelWidth,
-                PanelHeight = _viewModel.PanelHeight,
-                Anchor = PanelAnchor.TopCenter,
-            }
-            : new PanelSettings();
+        (double width, double height) = AppliedSize(_viewModel.IsExpanded);
 
-        (double width, double height) = CurrentSize();
         (double left, double top) = _placement.GetPosition(
-            width, height, _viewModel.IsExpanded ? PanelAnchor.TopCenter : panel.Anchor,
-            panel.MonitorIndex, WindowMargin);
+            width,
+            height,
+            _viewModel.Anchor,
+            _viewModel.MonitorIndex,
+            PanelLayout.WindowMargin);
 
         (double, double)? clamped = _placement.ClampToVisibleScreen(left, top, width, height);
         (double finalLeft, double finalTop) = clamped ?? (left, top);
 
         Left = finalLeft;
         Top = finalTop;
+
+        RealizedSize = (width, height);
+        _viewModel.Layout.Update(width);
     }
 
-    private (double Width, double Height) CurrentSize() =>
-        _viewModel.IsExpanded
-            ? (_viewModel.PanelWidth + 20, _viewModel.PanelHeight + 20)
-            : (PillWidth, PillHeight);
+    /// <summary>The size last applied to the window; used while animating.</summary>
+    private (double Width, double Height) RealizedSize { get; set; } = (NotchWidth, NotchHeight);
+
+    private (double Width, double Height) AppliedSize(bool expanded) =>
+        expanded
+            ? (Math.Clamp(_viewModel.PanelWidth, PanelLayout.MinPanelWidth, PanelLayout.MaxPanelWidth) + (PanelLayout.WindowMargin * 2),
+               Math.Clamp(_viewModel.PanelHeight, PanelLayout.MinPanelHeight, PanelLayout.MaxPanelHeight) + (PanelLayout.WindowMargin * 2))
+            : (NotchWidth, NotchHeight);
 
     private void AnimateTo(bool expanded)
     {
@@ -175,6 +191,8 @@ public partial class MainWindow : Window, ITrayIconHandle
         {
             return;
         }
+
+        (double targetWidth, double targetHeight) = AppliedSize(expanded);
 
         int durationMs = _viewModel.AnimationDurationMs;
         if (durationMs <= 0)
@@ -186,24 +204,12 @@ public partial class MainWindow : Window, ITrayIconHandle
 
         _isAnimating = true;
 
-        DoubleAnimation widthAnimation = new(
-            expanded ? _viewModel.PanelWidth + 20 : PillWidth,
-            TimeSpan.FromMilliseconds(durationMs))
-        {
-            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut },
-        };
+        var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+        var duration = TimeSpan.FromMilliseconds(durationMs);
 
-        DoubleAnimation heightAnimation = new(
-            expanded ? _viewModel.PanelHeight + 20 : PillHeight,
-            TimeSpan.FromMilliseconds(durationMs))
-        {
-            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut },
-        };
-
-        DoubleAnimation scaleAnimation = new(expanded ? 1 : 0.96, TimeSpan.FromMilliseconds(durationMs))
-        {
-            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut },
-        };
+        var widthAnimation = new DoubleAnimation(targetWidth, duration) { EasingFunction = ease };
+        var heightAnimation = new DoubleAnimation(targetHeight, duration) { EasingFunction = ease };
+        var scaleAnimation = new DoubleAnimation(expanded ? 1 : 0.96, duration) { EasingFunction = ease };
 
         widthAnimation.Completed += (_, _) =>
         {
@@ -217,13 +223,18 @@ public partial class MainWindow : Window, ITrayIconHandle
         BeginAnimation(WidthProperty, widthAnimation);
         BeginAnimation(HeightProperty, heightAnimation);
         PanelScale.BeginAnimation(ScaleTransform.ScaleYProperty, scaleAnimation);
+
+        // Follow the animated size so the window stays centred on its anchor for
+        // the whole animation instead of jumping at the end.
+        RealizedSize = (targetWidth, targetHeight);
         ApplyPlacement();
     }
 
     private void ApplySize(bool expanded)
     {
-        Width = expanded ? _viewModel.PanelWidth + 20 : PillWidth;
-        Height = expanded ? _viewModel.PanelHeight + 20 : PillHeight;
+        (double width, double height) = AppliedSize(expanded);
+        Width = width;
+        Height = height;
     }
 
     private void OnHotkeyPressed(object? sender, EventArgs e) =>
@@ -234,6 +245,7 @@ public partial class MainWindow : Window, ITrayIconHandle
 
     private void HideToTray()
     {
+        _viewModel.Collapse();
         Hide();
         TrayIcon.ToolTipText = "Desktop Control Center — still running";
     }
@@ -252,22 +264,22 @@ public partial class MainWindow : Window, ITrayIconHandle
         }
 
         // Closing the window must not terminate the application; the tray icon is
-        // the persistent surface. This mirrors how the user expects a floating
-        // utility to behave.
+        // the persistent surface, which is how users expect a floating utility to
+        // behave.
         e.Cancel = true;
         HideToTray();
     }
 
     private void OnDeactivated(object? sender, EventArgs e)
     {
-        // Do not steal focus back; only ensure a collapsed pill stays visible.
+        // Never steal focus back; only ensure a collapsed notch stays visible.
         if (_viewModel.IsCollapsed && !IsVisible)
         {
             Show();
         }
     }
 
-    private void OnPillClicked(object sender, MouseButtonEventArgs e)
+    private void OnNotchClicked(object sender, MouseButtonEventArgs e)
     {
         if (e.ChangedButton != MouseButton.Left)
         {
@@ -344,10 +356,10 @@ public partial class MainWindow : Window, ITrayIconHandle
     private void OnTrayOpenClicked(object sender, RoutedEventArgs e) => ShowFromTray();
 
     private void OnTrayLauncherClicked(object sender, RoutedEventArgs e) =>
-        RevealDestination(ShellDestination.Launcher);
+        RevealModule(ShellModule.Launcher);
 
     private void OnTraySettingsClicked(object sender, RoutedEventArgs e) =>
-        RevealDestination(ShellDestination.Settings);
+        RevealModule(ShellModule.Settings);
 
     private void OnTrayExitClicked(object sender, RoutedEventArgs e) => RequestExit();
 }

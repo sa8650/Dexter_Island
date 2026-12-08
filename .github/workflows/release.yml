@@ -39,11 +39,11 @@ jobs:
       version: ${{ steps.version.outputs.semver }}
       numeric: ${{ steps.version.outputs.numeric }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
-      - uses: actions/setup-dotnet@v5
+      - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: '10.0.x'
           cache: true
@@ -103,7 +103,7 @@ jobs:
           ./scripts/package.ps1 -Version '${{ steps.version.outputs.semver }}' -PublishDirectory 'artifacts/publish' -SkipInstaller
 
       - name: Upload portable ZIP artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: portable-zip
           path: artifacts/release/*.zip
@@ -118,9 +118,9 @@ jobs:
     # and the portable ZIP is published on its own.
     continue-on-error: true
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-dotnet@v5
+      - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: '10.0.x'
           cache: true
@@ -168,7 +168,7 @@ jobs:
           }
 
       - name: Upload installer artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: installer
           path: artifacts/release/*.exe
@@ -180,12 +180,12 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
       - name: Download packaged artifacts
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v7
         with:
           path: artifacts/release
           merge-multiple: true
@@ -247,7 +247,7 @@ jobs:
           cat RELEASE_NOTES.md
 
       - name: Create release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           name: Desktop Control Center ${{ needs.portable.outputs.version }}
           tag_name: ${{ github.ref_name }}

@@ -1,0 +1,100 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+  <!--
+    Cards and page chrome. A card uses a star-sized grid internally, never a
+    fixed width, which is what stops long values from pushing text outside the
+    rounded border.
+  -->
+
+  <Style x:Key="Card" TargetType="Border">
+    <Setter Property="Background" Value="{StaticResource Brush.SurfaceRaised}" />
+    <Setter Property="BorderBrush" Value="{StaticResource Brush.Border}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="{StaticResource Radius.Lg}" />
+    <Setter Property="Padding" Value="{StaticResource Padding.Card.Wide}" />
+    <Setter Property="SnapsToDevicePixels" Value="True" />
+    <Setter Property="MinWidth" Value="0" />
+  </Style>
+
+  <Style x:Key="Card.Sunken" BasedOn="{StaticResource Card}" TargetType="Border">
+    <Setter Property="Background" Value="{StaticResource Brush.SurfaceSunken}" />
+    <Setter Property="BorderBrush" Value="{StaticResource Brush.Border}" />
+  </Style>
+
+  <!-- A card that reacts to hover: used for clickable dashboard tiles. -->
+  <Style x:Key="Card.Interactive" BasedOn="{StaticResource Card}" TargetType="Border">
+    <Style.Triggers>
+      <Trigger Property="IsMouseOver" Value="True">
+        <Setter Property="Background" Value="{StaticResource Brush.Hover}" />
+        <Setter Property="BorderBrush" Value="{StaticResource Brush.BorderStrong}" />
+      </Trigger>
+    </Style.Triggers>
+  </Style>
+
+  <!-- The page header: title on the left, actions on the right. The title
+       column is star-sized so a long subtitle truncates instead of pushing the
+       buttons off the edge. -->
+  <Style x:Key="Page.Header" TargetType="Grid">
+    <Setter Property="Margin" Value="0,0,0,12" />
+    <Setter Property="MinWidth" Value="0" />
+  </Style>
+
+  <Style x:Key="Divider" TargetType="Border">
+    <Setter Property="Height" Value="1" />
+    <Setter Property="Background" Value="{StaticResource Brush.Divider}" />
+    <Setter Property="Margin" Value="0,8" />
+    <Setter Property="SnapsToDevicePixels" Value="True" />
+  </Style>
+
+  <!-- Thin scrollbar so long content never widens the panel. -->
+  <Style x:Key="ScrollViewer.Page" TargetType="ScrollViewer">
+    <Setter Property="VerticalScrollBarVisibility" Value="Auto" />
+    <Setter Property="HorizontalScrollBarVisibility" Value="Disabled" />
+    <Setter Property="PanningMode" Value="VerticalOnly" />
+    <Setter Property="Focusable" Value="False" />
+  </Style>
+
+  <!-- ===================== Theme preset swatch ===================== -->
+  <!--
+    One card in the Appearance section. The inner preview is painted from the
+    preset's own colours, which the option view model supplies, so the swatch can
+    never disagree with the theme it selects.
+  -->
+  <Style x:Key="Button.ThemeSwatch" TargetType="Button">
+    <Setter Property="Width" Value="104" />
+    <Setter Property="Margin" Value="0,0,8,8" />
+    <Setter Property="Padding" Value="8" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="Background" Value="{StaticResource Brush.SurfaceRaised}" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="FocusVisualStyle" Value="{StaticResource Focus.Visual}" />
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="Button">
+          <Border x:Name="Card"
+                  Background="{TemplateBinding Background}"
+                  BorderBrush="{StaticResource Brush.Border}"
+                  BorderThickness="1"
+                  CornerRadius="{StaticResource Radius.Md}"
+                  Padding="{TemplateBinding Padding}">
+            <ContentPresenter />
+          </Border>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+              <Setter TargetName="Card" Property="Background" Value="{StaticResource Brush.Hover}" />
+            </Trigger>
+            <Trigger Property="Tag" Value="Selected">
+              <Setter TargetName="Card" Property="BorderBrush" Value="{StaticResource Brush.Accent}" />
+              <Setter TargetName="Card" Property="BorderThickness" Value="2" />
+            </Trigger>
+            <Trigger Property="IsKeyboardFocused" Value="True">
+              <Setter TargetName="Card" Property="BorderBrush" Value="{StaticResource Brush.Accent.Focus}" />
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+</ResourceDictionary>

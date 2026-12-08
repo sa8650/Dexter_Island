@@ -1,0 +1,165 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+  <!--
+    Bottom navigation. One style, used by every navigation item, so active,
+    hover, focus and disabled states can never diverge between screens.
+  -->
+
+  <Style x:Key="Button.NavItem" TargetType="ButtonBase">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{StaticResource Brush.TextMuted}" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="SnapsToDevicePixels" Value="True" />
+    <Setter Property="MinWidth" Value="64" />
+    <Setter Property="Height" Value="{StaticResource Size.NavItem}" />
+    <Setter Property="Padding" Value="12,6" />
+    <Setter Property="FocusVisualStyle" Value="{StaticResource Focus.Visual}" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="ButtonBase">
+          <Border x:Name="Root"
+                  Background="{TemplateBinding Background}"
+                  CornerRadius="{StaticResource Radius.Md}"
+                  SnapsToDevicePixels="True">
+            <Grid>
+              <ContentPresenter HorizontalAlignment="Center"
+                                VerticalAlignment="Center"
+                                Margin="{TemplateBinding Padding}"
+                                RecognizesAccessKey="True" />
+
+              <!-- Active indicator: a short pill under the icon, not a filled
+                   block, so the strip stays quiet when the panel is calm. -->
+              <Border x:Name="Indicator"
+                      Height="2.5"
+                      Width="18"
+                      CornerRadius="{StaticResource Radius.Pill}"
+                      Background="{StaticResource Brush.Accent}"
+                      VerticalAlignment="Bottom"
+                      HorizontalAlignment="Center"
+                      Margin="0,0,0,1"
+                      Opacity="0" />
+            </Grid>
+          </Border>
+
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+              <Setter TargetName="Root" Property="Background" Value="{StaticResource Brush.Hover}" />
+              <Setter Property="Foreground" Value="{StaticResource Brush.Text}" />
+            </Trigger>
+
+            <Trigger Property="IsKeyboardFocused" Value="True">
+              <Setter TargetName="Root" Property="Background" Value="{StaticResource Brush.Hover}" />
+            </Trigger>
+
+            <Trigger Property="Tag" Value="Selected">
+              <Setter TargetName="Root" Property="Background" Value="{StaticResource Brush.Selected}" />
+              <Setter TargetName="Indicator" Property="Opacity" Value="1" />
+              <Setter Property="Foreground" Value="{StaticResource Brush.Text}" />
+            </Trigger>
+
+            <Trigger Property="IsEnabled" Value="False">
+              <Setter TargetName="Root" Property="Opacity" Value="0.4" />
+              <Setter TargetName="Indicator" Property="Opacity" Value="0" />
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
+  <!-- Small glyph inside a navigation item. Fixed size keeps the strip aligned. -->
+  <Style x:Key="Text.NavGlyph" TargetType="TextBlock">
+    <Setter Property="FontFamily" Value="Segoe Fluent Icons, Segoe MDL2 Assets" />
+    <Setter Property="FontSize" Value="16" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="TextAlignment" Value="Center" />
+  </Style>
+
+  <Style x:Key="Text.NavLabel" TargetType="TextBlock">
+    <Setter Property="FontFamily" Value="{StaticResource Font.Ui}" />
+    <Setter Property="FontSize" Value="10.5" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="Margin" Value="0,2,0,0" />
+    <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+  </Style>
+
+  <!-- Sub-navigation inside the Productivity hub: a compact segmented strip. -->
+  <Style x:Key="Button.Segment" TargetType="ButtonBase">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{StaticResource Brush.TextMuted}" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="Height" Value="30" />
+    <Setter Property="Padding" Value="12,4" />
+    <Setter Property="FontFamily" Value="{StaticResource Font.Ui}" />
+    <Setter Property="FontSize" Value="{StaticResource FontSize.Body}" />
+    <Setter Property="FocusVisualStyle" Value="{StaticResource Focus.Visual}" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="ButtonBase">
+          <Border x:Name="Root"
+                  Background="{TemplateBinding Background}"
+                  CornerRadius="{StaticResource Radius.Pill}"
+                  SnapsToDevicePixels="True">
+            <ContentPresenter HorizontalAlignment="Center"
+                              VerticalAlignment="Center"
+                              Margin="{TemplateBinding Padding}" />
+          </Border>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+              <Setter TargetName="Root" Property="Background" Value="{StaticResource Brush.Hover}" />
+              <Setter Property="Foreground" Value="{StaticResource Brush.Text}" />
+            </Trigger>
+            <Trigger Property="Tag" Value="Selected">
+              <Setter TargetName="Root" Property="Background" Value="{StaticResource Brush.Selected}" />
+              <Setter Property="Foreground" Value="{StaticResource Brush.Text}" />
+              <Setter Property="FontWeight" Value="SemiBold" />
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
+  <!-- ===================== Calendar day cell ===================== -->
+  <!--
+    Used by the Tasks calendar. Square-ish and star-sized by its UniformGrid
+    parent, so it can never be wider than a seventh of the card.
+  -->
+  <Style x:Key="Button.DayCell" TargetType="Button">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{StaticResource Brush.Text}" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="Margin" Value="1" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="MinHeight" Value="26" />
+    <Setter Property="FontSize" Value="{StaticResource FontSize.Caption}" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="FocusVisualStyle" Value="{StaticResource Focus.Visual}" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="Button">
+          <Border x:Name="Cell"
+                  CornerRadius="{StaticResource Radius.Sm}"
+                  Background="{TemplateBinding Background}"
+                  BorderThickness="0">
+            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+          </Border>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+              <Setter TargetName="Cell" Property="Background" Value="{StaticResource Brush.Hover}" />
+            </Trigger>
+            <Trigger Property="Tag" Value="Selected">
+              <Setter TargetName="Cell" Property="Background" Value="{StaticResource Brush.Selected}" />
+              <Setter Property="FontWeight" Value="SemiBold" />
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+</ResourceDictionary>

@@ -7,8 +7,10 @@
     <ResourceDictionary>
       <ResourceDictionary.MergedDictionaries>
         <ResourceDictionary Source="Themes/Tokens.xaml" />
-        <ResourceDictionary Source="Themes/Colors.Dark.xaml" />
-        <ResourceDictionary Source="Themes/Controls.xaml" />
+        <ResourceDictionary Source="Themes/Colors.PureBlack.xaml" />
+        <ResourceDictionary Source="Themes/Components/Typography.xaml" />
+        <ResourceDictionary Source="Themes/Components/Cards.xaml" />
+        <ResourceDictionary Source="Themes/Components/Navigation.xaml" />
       </ResourceDictionary.MergedDictionaries>
       <!-- View converters are application-scoped so no view can reference one
            that it forgot to declare. -->
@@ -19,6 +21,15 @@
       <converters:EnumEqualsConverter x:Key="EnumEquals" />
       <converters:StringNotEmptyConverter x:Key="StringNotEmpty" />
       <converters:CountdownConverter x:Key="Countdown" />
+      <converters:BreakpointEqualsConverter x:Key="BreakpointEquals" />
+      <converters:BreakpointAtLeastConverter x:Key="BreakpointAtLeast" />
+      <converters:InverseBoolToBoolConverter x:Key="InverseBool" />
+      <converters:NullToVisibilityConverter x:Key="NullToVisibility" />
+      <converters:NullToVisibilityConverter x:Key="NotNullToVisibility" Invert="True" />
+      <converters:SelectedTagConverter x:Key="SelectedTag" />
+      <converters:OnOffLabelConverter x:Key="OnOffLabel" />
+      <converters:EnumToTagConverter x:Key="EnumToTag" />
+      <converters:ModuleMoveConverter x:Key="ModuleMove" />
     </ResourceDictionary>
   </Application.Resources>
 </Application>

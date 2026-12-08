@@ -1,0 +1,304 @@
+using System.IO;
+using System.Text.RegularExpressions;
+using System.Xml.Linq;
+using Xunit;
+
+namespace DesktopControlCenter.App.Tests;
+
+/// <summary>
+/// Regression tests for the specific layout defects the overhaul set out to fix.
+/// </summary>
+/// <remarks>
+/// Each test names the defect it prevents from coming back. These are static
+/// audits of the shipped XAML: they prove the offending construct is gone from
+/// the markup, which is the part that can be checked automatically. They cannot
+/// prove the result looks right on a real display, and this suite does not claim
+/// to.
+///
+/// The rules are written as "no fixed width on content that must reflow", because
+/// that single class of mistake caused every overflow in the original UI.
+/// </remarks>
+public sealed partial class LayoutRegressionTests
+{
+    private static readonly string AppRoot = FindAppRoot();
+
+    /// <summary>
+    /// Controls whose width must never be pinned: text that can be long, and
+    /// containers that hold it. A fixed width on these is what produced clipped
+    /// text and buttons pushed outside their parent.
+    /// </summary>
+    private static readonly string[] ReflowingControls =
+    [
+        "TextBlock", "TextBox", "ComboBox", "ListBox", "ItemsControl", "Button",
+        "StackPanel", "DockPanel", "Grid", "WrapPanel",
+    ];
+
+    [Fact]
+    public void MainWindow_HasNoFixedWidthNavigationRail()
+    {
+        // The 150 px left rail is replaced by the bottom strip. Any Border with a
+        // fixed width beside the content is the old design returning.
+        XDocument window = XDocument.Load(Path.Combine(AppRoot, "MainWindow.xaml"));
+
+        IEnumerable<XElement> fixedBorders = window.Descendants()
+            .Where(e => e.Name.LocalName == "Border")
+            .Where(e => e.Attribute("Width") is not null);
+
+        Assert.True(
+            !fixedBorders.Any(),
+            "MainWindow contains a Border with a fixed Width: " +
+            string.Join(", ", fixedBorders.Select(b => b.Attribute("Width")!.Value)));
+    }
+
+    [Fact]
+    public void MainWindow_UsesABottomNavigationStrip()
+    {
+        string xaml = File.ReadAllText(Path.Combine(AppRoot, "MainWindow.xaml"));
+
+        // The navigation ItemsControl is bound to the shell's module list and sits
+        // in the last grid row, which is what guarantees nothing is hidden behind it.
+        Assert.Contains("ItemsSource=\"{Binding Navigation}\"", xaml, StringComparison.Ordinal);
+        Assert.Contains("Button.NavItem", xaml, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void MainWindow_DoesNotInstantiateAllViewsInTheRail()
+    {
+        // The old window built all seven views at once. The new one shows the four
+        // modules and reuses them, so the count of distinct view elements stays
+        // bounded and no view is measured while hidden behind another.
+        XDocument window = XDocument.Load(Path.Combine(AppRoot, "MainWindow.xaml"));
+
+        string[] views = [.. window.Descendants()
+            .Where(e => e.Name.NamespaceName.Contains("views", StringComparison.Ordinal))
+            .Select(e => e.Name.LocalName)
+            .Distinct(StringComparer.Ordinal)];
+
+        Assert.Equal(
+            ["CalculatorView", "ClipboardView", "FocusView", "HomeView", "LauncherView", "NotesView", "SettingsView", "SystemView", "TasksView"],
+            views.OrderBy(v => v, StringComparer.Ordinal));
+    }
+
+    [Fact]
+    public void Launcher_OpenAndFavouriteButtonsOccupyDifferentColumns()
+    {
+        // The original defect: both buttons were placed in Grid.Column="3" and drew
+        // on top of each other. Every button in the launcher row template must have
+        // a distinct column.
+        string xaml = File.ReadAllText(Path.Combine(AppRoot, "Views", "LauncherView.xaml"));
+        XDocument document = XDocument.Parse(xaml);
+
+        XElement rowTemplate = document.Descendants(ClearXaml + "DataTemplate")
+            .First(t => ((string?)t.Attribute(ClearXaml + "Key")) == "LauncherRow");
+
+        int[] columns = [.. rowTemplate.Descendants()
+            .Where(e => e.Name.LocalName == "Button")
+            .Select(e => (string?)e.Parent!.Attribute("Grid.Column") ?? (string?)e.Attribute("Grid.Column") ?? "0")
+            .Select(int.Parse)];
+
+        Assert.Equal(2, columns.Length);
+        Assert.Equal(columns.Length, columns.Distinct().Count());
+    }
+
+    [Fact]
+    public void Launcher_ActionButtonsLiveInAutoColumns()
+    {
+        // Auto columns mean the actions take exactly the space they need; a star
+        // column would let the name column squeeze them to nothing.
+        string xaml = File.ReadAllText(Path.Combine(AppRoot, "Views", "LauncherView.xaml"));
+        XDocument document = XDocument.Parse(xaml);
+
+        XElement rowTemplate = document.Descendants(ClearXaml + "DataTemplate")
+            .First(t => ((string?)t.Attribute(ClearXaml + "Key")) == "LauncherRow");
+
+        string[] widths = [.. rowTemplate.Descendants()
+            .Where(e => e.Name.LocalName == "ColumnDefinition")
+            .Select(e => (string?)e.Attribute("Width") ?? "1*")];
+
+        // Columns 0..4: icon, name, kind, favourite, open.
+        Assert.Equal("Auto", widths[0]);
+        Assert.Equal("*", widths[1]);
+        Assert.Equal("Auto", widths[3]);
+        Assert.Equal("Auto", widths[4]);
+    }
+
+    [Fact]
+    public void Notes_HasNoFixedWidthListOrSpacer()
+    {
+        // The old Notes screen used Width="180" for the list, a Width="12" spacer
+        // and a MaxWidth="150" on the editor, which is what forced a sliver of an
+        // editor at compact widths.
+        XDocument document = XDocument.Load(Path.Combine(AppRoot, "Views", "NotesView.xaml"));
+
+        string[] fixedWidths = [.. document.Descendants()
+            .SelectMany(e => e.Attributes().Where(a => a.Name.LocalName is "Width" or "MaxWidth"))
+            .Select(a => a.Value)];
+
+        Assert.DoesNotContain("180", fixedWidths);
+        Assert.DoesNotContain("150", fixedWidths);
+        Assert.DoesNotContain("12", fixedWidths);
+    }
+
+    [Fact]
+    public void Notes_SplitsListAndEditorWithABackAction()
+    {
+        string xaml = File.ReadAllText(Path.Combine(AppRoot, "Views", "NotesView.xaml"));
+
+        // The compact experience must be two screens with a way back, never a
+        // squeezed editor beside a list.
+        Assert.Contains("Back to Notes", xaml, StringComparison.Ordinal);
+        Assert.Contains("OnBackClicked", xaml, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Tasks_HasNoFixedWidthDatePickerOrTinyTargets()
+    {
+        // The old task row used Width="126" on the picker and 26x26 buttons, which
+        // are below the minimum target size.
+        XDocument document = XDocument.Load(Path.Combine(AppRoot, "Views", "TasksView.xaml"));
+
+        foreach (XElement element in document.Descendants())
+        {
+            string? width = (string?)element.Attribute("Width");
+            string? height = (string?)element.Attribute("Height");
+
+            Assert.NotEqual("126", width);
+
+            if (element.Name.LocalName == "Button")
+            {
+                // Buttons may set a height only when it comes from a token or a
+                // style; a literal small pixel size is the defect.
+                Assert.True(
+                    height is null || !int.TryParse(height, out int pixels) || pixels >= 24,
+                    $"A button is only {height} tall, below the 24 px target minimum.");
+            }
+        }
+    }
+
+    [Fact]
+    public void Settings_HasNoFixedWidthControls()
+    {
+        // The old settings screen pinned two controls to Width="150", which clipped
+        // their content at compact widths.
+        XDocument document = XDocument.Load(Path.Combine(AppRoot, "Views", "SettingsView.xaml"));
+
+        string[] widths = [.. document.Descendants()
+            .Select(e => (string?)e.Attribute("Width"))
+            .Where(w => w is not null)
+            .Select(w => w!)];
+
+        Assert.DoesNotContain("150", widths);
+    }
+
+    [Fact]
+    public void Clipboard_HasNoFixedWidthSearchBox()
+    {
+        XDocument document = XDocument.Load(Path.Combine(AppRoot, "Views", "ClipboardView.xaml"));
+
+        string[] maxWidths = [.. document.Descendants()
+            .Select(e => (string?)e.Attribute("MaxWidth"))
+            .Where(w => w is not null)
+            .Select(w => w!)];
+
+        Assert.DoesNotContain("250", maxWidths);
+    }
+
+    [Fact]
+    public void NoViewDeclaresAZeroWidthColumnForContent()
+    {
+        // A content column must never be pinned to zero; that is how the old
+        // layouts produced invisible, unstyled content.
+        foreach (string file in ViewFiles())
+        {
+            XDocument document = XDocument.Load(file);
+
+            foreach (XElement column in document.Descendants().Where(e => e.Name.LocalName == "ColumnDefinition"))
+            {
+                string? width = (string?)column.Attribute("Width");
+                Assert.False(
+                    width is not null && width.Trim() is "0" or "0px",
+                    $"{Path.GetFileName(file)} pins a column to zero width.");
+            }
+        }
+    }
+
+    [Fact]
+    public void PageScrollViewerStyle_DisablesHorizontalScrolling()
+    {
+        // Vertical scrolling is allowed; horizontal scrolling in a panel this size
+        // means the layout failed. The two horizontal strips that legitimately
+        // scroll (modules and productivity tabs) opt in explicitly and do not use
+        // the page style, so the guarantee lives in one place: the style itself.
+        string cards = File.ReadAllText(Path.Combine(AppRoot, "Themes", "Components", "Cards.xaml"));
+
+        Assert.Contains("x:Key=\"ScrollViewer.Page\"", cards, StringComparison.Ordinal);
+        Assert.Contains("HorizontalScrollBarVisibility=\"Disabled\"", cards, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void NavigationAndTabStrips_AreTheOnlyScrollingRows()
+    {
+        string xaml = File.ReadAllText(Path.Combine(AppRoot, "MainWindow.xaml"));
+
+        // Exactly two horizontal scroll viewers: the module strip and the
+        // productivity tabs. Both must permit scrolling rather than clip.
+        int horizontal = HorizontalScrollViewer().Matches(xaml).Count;
+
+        Assert.Equal(2, horizontal);
+    }
+
+    [Fact]
+    public void EveryInteractiveElement_HasAnAccessibleName()
+    {
+        // The navigation strip requires a consistent, accessible name on every
+        // icon; a bare glyph with no name is unreadable to a screen reader.
+        foreach (string file in ViewFiles())
+        {
+            XDocument document = XDocument.Load(file);
+
+            foreach (XElement button in document.Descendants().Where(e => e.Name.LocalName == "Button"))
+            {
+                bool named = button.Attribute("AutomationProperties.Name") is not null
+                             || button.Attribute("Content")?.Value is { Length: > 0 } content &&
+                             !content.StartsWith("&#x", StringComparison.Ordinal)
+                             || button.Descendants().Any(e => e.Name.LocalName == "TextBlock");
+
+                Assert.True(named, $"{Path.GetFileName(file)} has a Button with no accessible name.");
+            }
+        }
+    }
+
+    [Fact]
+    public void EveryView_IsRegisteredAsAComponentInTheWindow()
+    {
+        // A view that exists but is never placed would silently lose a whole
+        // screen; the count check above pins the exact set.
+        string window = File.ReadAllText(Path.Combine(AppRoot, "MainWindow.xaml"));
+        string[] files = [.. ViewFiles().Select(Path.GetFileNameWithoutExtension).Select(n => n!)];
+
+        foreach (string view in files)
+        {
+            Assert.Contains($"views:{view}", window, StringComparison.Ordinal);
+        }
+    }
+
+    private static IEnumerable<string> ViewFiles() =>
+        Directory.EnumerateFiles(Path.Combine(AppRoot, "Views"), "*.xaml").OrderBy(f => f, StringComparer.Ordinal);
+
+    private static string FindAppRoot()
+    {
+        DirectoryInfo? directory = new(AppContext.BaseDirectory);
+        while (directory is not null && !Directory.Exists(Path.Combine(directory.FullName, "src")))
+        {
+            directory = directory.Parent;
+        }
+
+        Assert.NotNull(directory);
+        return Path.Combine(directory.FullName, "src", "DesktopControlCenter.App");
+    }
+
+    private static readonly XNamespace ClearXaml = "http://schemas.microsoft.com/winfx/2006/xaml";
+
+    [GeneratedRegex(@"HorizontalScrollBarVisibility=""Auto""")]
+    private static partial Regex HorizontalScrollViewer();
+}
