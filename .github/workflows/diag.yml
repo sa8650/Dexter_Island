@@ -84,6 +84,23 @@ jobs:
           echo "===== FILE COUNTS =====" >> diag-summary.txt
           ls artifacts/publish 2>/dev/null | wc -l >> diag-summary.txt || true
 
+      - name: Apply formatter and publish patch
+        if: always()
+        shell: bash
+        run: |
+          git config user.name "format-bot"
+          git config user.email "format@users.noreply.github.com"
+          dotnet format DesktopControlCenter.sln > diag-format-apply.log 2>&1 || true
+          git --no-pager diff > diag-format.diff || true
+          git add -A
+          if git diff --cached --quiet; then
+            echo "NO_FORMAT_CHANGES" > diag-format.applied
+          else
+            git commit -q -m "chore: formatter output"
+            git push --force origin HEAD:format-results || true
+            echo "FORMAT_PUSHED" > diag-format.applied
+          fi
+
       - name: Publish summary to diag-results branch
         if: always()
         shell: bash
@@ -95,6 +112,8 @@ jobs:
           mkdir -p diag-out
           cp diag-summary.txt diag-out/ 2>/dev/null || true
           cp diag-status.txt diag-out/ 2>/dev/null || true
+          cp diag-format.diff diag-out/ 2>/dev/null || true
+          cp diag-format.applied diag-out/ 2>/dev/null || true
           git add -f diag-out
           git commit -q -m "chore: diagnostics ${{ github.sha }}"
           git push --force origin HEAD:diag-results

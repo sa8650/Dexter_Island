@@ -95,7 +95,7 @@ public sealed class PomodoroEngineTests
         PomodoroEngine engine = new(Settings(focus: 1, shortBreak: 1, longBreak: 1, beforeLong: 1));
         engine.Start();
 
-        engine.SkipPhase(); // completes focus
+        engine.CompletePhaseNow(); // completes focus
         Assert.Equal(PomodoroPhase.LongBreak, engine.Phase);
 
         engine.Start();

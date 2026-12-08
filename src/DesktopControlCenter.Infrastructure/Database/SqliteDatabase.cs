@@ -184,7 +184,8 @@ public sealed class SqliteDatabase : IDatabase, IDisposable
             {
                 _logger.LogWarning(
                     "Database schema version {Found} is newer than this build ({Supported}). Continuing read-only-safe.",
-                    fromVersion, Migrations.Count);
+                    fromVersion,
+                    Migrations.Count);
             }
 
             return;
