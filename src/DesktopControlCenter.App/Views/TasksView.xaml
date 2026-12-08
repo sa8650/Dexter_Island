@@ -1,0 +1,251 @@
+<UserControl x:Class="DesktopControlCenter.App.Views.TasksView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:converters="clr-namespace:DesktopControlCenter.App.Converters"
+             xmlns:local="clr-namespace:DesktopControlCenter.Productivity.Tasks">
+  <UserControl.Resources>
+    <converters:BoolToVisibilityConverter x:Key="BoolToVisibility" />
+    <converters:BoolToVisibilityConverter x:Key="InverseBoolToVisibility" Invert="True" />
+  </UserControl.Resources>
+
+  <Grid Margin="16,14">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="*" />
+      <RowDefinition Height="Auto" />
+    </Grid.RowDefinitions>
+
+    <!-- Header and filters -->
+    <Grid Grid.Row="0">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="Auto" />
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="Auto" />
+      </Grid.ColumnDefinitions>
+      <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+        <TextBlock Style="{StaticResource Text.SectionTitle}" FontSize="18" Text="Tasks" VerticalAlignment="Center" />
+        <TextBlock Style="{StaticResource Text.Caption}" Margin="8,0,0,0" VerticalAlignment="Center" Text="{Binding SummaryText}" />
+      </StackPanel>
+
+      <StackPanel Grid.Column="2" Orientation="Horizontal">
+        <RadioButton Content="Open"
+                     Foreground="{StaticResource Brush.TextMuted}"
+                     Margin="0,0,10,0"
+                     IsChecked="{Binding IsPendingFilter, Mode=OneWay}"
+                     Command="{Binding SetFilterCommand}"
+                     CommandParameter="{x:Static local:TaskFilter.Pending}"
+                     />
+        <RadioButton Content="Done" Margin="0,0,10,0" IsChecked="{Binding IsCompletedFilter, Mode=OneWay}"
+                     Command="{Binding SetFilterCommand}" CommandParameter="{x:Static local:TaskFilter.Completed}"
+                     />
+        <RadioButton Content="All" IsChecked="{Binding IsAllFilter, Mode=OneWay}"
+                     Command="{Binding SetFilterCommand}" CommandParameter="{x:Static local:TaskFilter.All}"
+                     />
+      </StackPanel>
+    </Grid>
+
+    <!-- Add task -->
+    <Grid Grid.Row="1" Margin="0,10,0,8">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="Auto" />
+        <ColumnDefinition Width="Auto" />
+      </Grid.ColumnDefinitions>
+      <TextBox Style="{StaticResource TextBox.Base}"
+               AutomationProperties.Name="New task title"
+               Text="{Binding NewTaskTitle, UpdateSourceTrigger=PropertyChanged}">
+        <TextBox.InputBindings>
+          <KeyBinding Key="Enter" Command="{Binding AddTaskCommand}" />
+        </TextBox.InputBindings>
+      </TextBox>
+      <DatePicker Grid.Column="1"
+                  Width="126"
+                  Margin="8,0,0,0"
+                  VerticalContentAlignment="Center"
+                  SelectedDate="{Binding NewTaskDueDate, Mode=TwoWay}"
+                  AutomationProperties.Name="Due date" />
+      <Button Grid.Column="2"
+              Margin="8,0,0,0"
+              Style="{StaticResource Button.Accent}"
+              Command="{Binding AddTaskCommand}"
+              Content="Add" />
+    </Grid>
+
+    <!-- Task list -->
+    <Grid Grid.Row="2">
+      <ListBox ItemsSource="{Binding Tasks}"
+               Background="Transparent"
+               BorderThickness="0"
+               ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+               AutomationProperties.Name="Task list">
+        <ListBox.ItemContainerStyle>
+          <Style TargetType="ListBoxItem">
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="Template">
+              <Setter.Value>
+                <ControlTemplate TargetType="ListBoxItem">
+                  <Border x:Name="Row" CornerRadius="{StaticResource Radius.Md}" Padding="6,4" Background="Transparent">
+                    <ContentPresenter />
+                  </Border>
+                  <ControlTemplate.Triggers>
+                    <Trigger Property="IsMouseOver" Value="True">
+                      <Setter TargetName="Row" Property="Background" Value="{StaticResource Brush.SurfaceSunken}" />
+                    </Trigger>
+                  </ControlTemplate.Triggers>
+                </ControlTemplate>
+              </Setter.Value>
+            </Setter>
+          </Style>
+        </ListBox.ItemContainerStyle>
+        <ListBox.ItemTemplate>
+          <DataTemplate>
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+              </Grid.ColumnDefinitions>
+
+              <CheckBox VerticalAlignment="Center"
+                        IsChecked="{Binding IsCompleted, Mode=OneWay}"
+                        Command="{Binding DataContext.ToggleTaskCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                        CommandParameter="{Binding}"
+                        AutomationProperties.Name="Mark task complete" />
+
+              <StackPanel Grid.Column="1" Margin="8,0" VerticalAlignment="Center">
+                <TextBlock Style="{StaticResource Text.Body}" Text="{Binding Title}">
+                  <TextBlock.Style>
+                    <Style BasedOn="{StaticResource Text.Body}" TargetType="TextBlock">
+                      <Style.Triggers>
+                        <DataTrigger Binding="{Binding IsCompleted}" Value="True">
+                          <Setter Property="TextDecorations" Value="Strikethrough" />
+                          <Setter Property="Foreground" Value="{StaticResource Brush.TextFaint}" />
+                        </DataTrigger>
+                      </Style.Triggers>
+                    </Style>
+                  </TextBlock.Style>
+                </TextBlock>
+                <TextBlock Style="{StaticResource Text.Caption}"
+                           Text="{Binding DueDate, StringFormat='Due {0:d MMM yyyy}', TargetNullValue='No due date'}" />
+              </StackPanel>
+
+              <Border Grid.Column="2"
+                      VerticalAlignment="Center"
+                      Background="{StaticResource Brush.Danger}"
+                      CornerRadius="{StaticResource Radius.Pill}"
+                      Padding="7,2"
+                      Margin="0,0,6,0"
+                      Visibility="{Binding IsOverdue, Converter={StaticResource BoolToVisibility}}">
+                <TextBlock FontSize="10" Foreground="White" Text="Overdue" />
+              </Border>
+
+              <Button Grid.Column="3"
+                      Style="{StaticResource Button.Icon}"
+                      Width="26" Height="26"
+                      FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
+                      FontSize="11"
+                      Foreground="{StaticResource Brush.TextFaint}"
+                      Content="&#xE74D;"
+                      ToolTip="Delete task"
+                      AutomationProperties.Name="Delete task"
+                      Command="{Binding DataContext.DeleteTaskCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                      CommandParameter="{Binding}" />
+            </Grid>
+          </DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
+
+      <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center"
+                  Visibility="{Binding HasNoTasks, Converter={StaticResource BoolToVisibility}}">
+        <TextBlock Style="{StaticResource Text.Body}" HorizontalAlignment="Center" Text="No tasks here" />
+        <TextBlock Style="{StaticResource Text.Caption}" Margin="0,4,0,0"
+                   Text="Add one above, or switch the filter." />
+      </StackPanel>
+    </Grid>
+
+    <!-- Calendar -->
+    <Border Grid.Row="3" Style="{StaticResource Card.Sunken}" Margin="0,10,0,0" Padding="12,10">
+      <StackPanel>
+        <Grid>
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+          </Grid.ColumnDefinitions>
+          <Button Style="{StaticResource Button.Icon}" Width="26" Height="26" Command="{Binding PreviousMonthCommand}"
+                  FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="11" Content="&#xE76B;"
+                  AutomationProperties.Name="Previous month" />
+          <TextBlock Grid.Column="1" Style="{StaticResource Text.Label}" HorizontalAlignment="Center"
+                     VerticalAlignment="Center" Text="{Binding CalendarCaption}" />
+          <StackPanel Grid.Column="2" Orientation="Horizontal">
+            <Button Style="{StaticResource Button.Ghost}" FontSize="{StaticResource FontSize.Caption}"
+                    Padding="6,2" Command="{Binding TodayCommand}" Content="Today" />
+            <Button Style="{StaticResource Button.Icon}" Width="26" Height="26" Command="{Binding NextMonthCommand}"
+                    FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="11" Content="&#xE76C;"
+                    AutomationProperties.Name="Next month" />
+          </StackPanel>
+        </Grid>
+
+        <ItemsControl ItemsSource="{Binding WeekdayHeaders}" Margin="0,6,0,2">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <UniformGrid Columns="7" />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate>
+              <TextBlock Style="{StaticResource Text.Caption}" HorizontalAlignment="Center" Text="{Binding}" />
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <ItemsControl ItemsSource="{Binding CalendarDays}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <UniformGrid Columns="7" Rows="6" />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate>
+              <Button Margin="1"
+                      Padding="0"
+                      Height="26"
+                      Background="Transparent"
+                      BorderThickness="0"
+                      ToolTip="{Binding Description}"
+                      AutomationProperties.Name="{Binding Description}"
+                      Command="{Binding DataContext.SelectDayCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                      CommandParameter="{Binding}">
+                <Grid>
+                  <Border x:Name="Bubble" CornerRadius="{StaticResource Radius.Sm}" Background="Transparent" />
+                  <TextBlock x:Name="DayText" Text="{Binding DayNumber}" HorizontalAlignment="Center"
+                             VerticalAlignment="Center" FontSize="11" Foreground="{StaticResource Brush.Text}" />
+                  <Ellipse x:Name="TaskDot" Width="4" Height="4" Fill="{StaticResource Brush.Accent}"
+                           VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="0,0,0,1" Visibility="Collapsed" />
+                </Grid>
+              </Button>
+              <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding IsToday}" Value="True">
+                  <Setter TargetName="Bubble" Property="Background" Value="{StaticResource Brush.AccentSoft}" />
+                  <Setter TargetName="DayText" Property="FontWeight" Value="Bold" />
+                  <Setter TargetName="DayText" Property="Foreground" Value="{StaticResource Brush.Accent}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsCurrentMonth}" Value="False">
+                  <Setter TargetName="DayText" Property="Foreground" Value="{StaticResource Brush.TextFaint}" />
+                  <Setter TargetName="DayText" Property="Opacity" Value="0.55" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding HasTasks}" Value="True">
+                  <Setter TargetName="TaskDot" Property="Visibility" Value="Visible" />
+                </DataTrigger>
+              </DataTemplate.Triggers>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <TextBlock Style="{StaticResource Text.Caption}" Margin="0,6,0,0" Text="{Binding SelectedDateText}" />
+      </StackPanel>
+    </Border>
+  </Grid>
+</UserControl>

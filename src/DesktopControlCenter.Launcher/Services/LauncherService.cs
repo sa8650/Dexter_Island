@@ -160,6 +160,7 @@ public sealed class LauncherService
 
     /// <summary>Adds or removes a favourite.</summary>
     /// <param name="item">Item to toggle.</param>
+    /// <param name="isFavorite"></param>
     /// <param name="cancellationToken">Cancels the write.</param>
     public async Task SetFavoriteAsync(LauncherItem item, bool isFavorite, CancellationToken cancellationToken = default)
     {
