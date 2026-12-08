@@ -120,8 +120,8 @@ public static class ModuleOrdering
     /// user with no way back.
     /// </remarks>
     public static bool CanBeDisabled(string id) =>
-        !string.Equals(id, Home, StringComparison.Ordinal) &&
-        !string.Equals(id, Settings, StringComparison.Ordinal);
+        !string.Equals(id, ModuleIds.Home, StringComparison.Ordinal) &&
+        !string.Equals(id, ModuleIds.Settings, StringComparison.Ordinal);
 
     /// <summary>True when a module is enabled in the resolved list.</summary>
     /// <param name="enabled">Resolved enabled list.</param>
