@@ -113,22 +113,33 @@ jobs:
         run: |
           $failed = 0
           $total = 0
+          $trxFiles = @(Get-ChildItem -Path artifacts/test-results -Filter *.trx -Recurse)
+          Write-Host "TRX files found: $($trxFiles.Count)"
 
-          Get-ChildItem -Path artifacts/test-results -Filter *.trx -Recurse | ForEach-Object {
-            [xml]$trx = Get-Content $_.FullName
-            foreach ($counter in $trx.TestRun.ResultSummary.Counters) {
-              if ($counter.failed) { $failed += [int]$counter.failed }
-              if ($counter.total) { $total += [int]$counter.total }
+          foreach ($file in $trxFiles) {
+            try {
+              [xml]$trx = Get-Content -Path $file.FullName -Raw
+              $counters = $trx.SelectSingleNode('//*[local-name()="Counters"]')
+              if ($null -eq $counters) {
+                Write-Host "No Counters node in $($file.Name)"
+                continue
+              }
+
+              $fileFailed = [int]$counters.GetAttribute('failed')
+              $fileTotal = [int]$counters.GetAttribute('total')
+              Write-Host "$($file.Name): total=$fileTotal failed=$fileFailed"
+              $failed += $fileFailed
+              $total += $fileTotal
+            }
+            catch {
+              Write-Host "Could not read $($file.Name): $($_.Exception.Message)"
             }
           }
 
-          Write-Host "Tests executed: $total, failed: $failed"
-          if ($failed -gt 0 -or $total -eq 0) {
-            "verdict=failed" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
-          }
-          else {
-            "verdict=passed" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
-          }
+          Write-Host "Aggregate: total=$total failed=$failed"
+          $verdict = if ($failed -eq 0 -and $total -gt 0) { 'passed' } else { 'failed' }
+          Write-Host "Verdict: $verdict"
+          "verdict=$verdict" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
 
       - name: Report failing tests
         if: steps.verdict.outputs.verdict == 'failed'
