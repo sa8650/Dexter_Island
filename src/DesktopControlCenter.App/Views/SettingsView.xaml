@@ -188,16 +188,16 @@
             <TextBlock Style="{StaticResource RowLabel}" Text="Position on screen" />
             <StackPanel Grid.Column="1" Orientation="Horizontal">
               <Button Style="{StaticResource Button.Segment}" Content="Left"
-                      Tag="{Binding Anchor, Converter={StaticResource EnumToTag}, ConverterParameter=Left}"
-                      Command="{Binding SetAnchorCommand}" CommandParameter="{x:Static models:PanelAnchor.Left}"
+                      Tag="{Binding Anchor, Converter={StaticResource EnumToTag}, ConverterParameter=TopLeft}"
+                      Command="{Binding SetAnchorCommand}" CommandParameter="{x:Static models:PanelAnchor.TopLeft}"
                       AutomationProperties.Name="Dock to the left" />
               <Button Style="{StaticResource Button.Segment}" Content="Centre" Margin="4,0,0,0"
-                      Tag="{Binding Anchor, Converter={StaticResource EnumToTag}, ConverterParameter=Center}"
-                      Command="{Binding SetAnchorCommand}" CommandParameter="{x:Static models:PanelAnchor.Center}"
+                      Tag="{Binding Anchor, Converter={StaticResource EnumToTag}, ConverterParameter=TopCenter}"
+                      Command="{Binding SetAnchorCommand}" CommandParameter="{x:Static models:PanelAnchor.TopCenter}"
                       AutomationProperties.Name="Dock to the centre" />
               <Button Style="{StaticResource Button.Segment}" Content="Right" Margin="4,0,0,0"
-                      Tag="{Binding Anchor, Converter={StaticResource EnumToTag}, ConverterParameter=Right}"
-                      Command="{Binding SetAnchorCommand}" CommandParameter="{x:Static models:PanelAnchor.Right}"
+                      Tag="{Binding Anchor, Converter={StaticResource EnumToTag}, ConverterParameter=TopRight}"
+                      Command="{Binding SetAnchorCommand}" CommandParameter="{x:Static models:PanelAnchor.TopRight}"
                       AutomationProperties.Name="Dock to the right" />
             </StackPanel>
           </Grid>
