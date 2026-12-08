@@ -37,6 +37,7 @@ jobs:
     timeout-minutes: 45
     outputs:
       version: ${{ steps.version.outputs.semver }}
+      numeric: ${{ steps.version.outputs.numeric }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -60,8 +61,18 @@ jobs:
           if ($version -notmatch '^\d+\.\d+\.\d+(-[0-9A-Za-z.\-]+)?$') {
             throw "Tag '$version' is not a semantic version (expected v1.2.3)."
           }
-          Write-Host "Releasing version $version"
+
+          # AssemblyVersion and FileVersion must be purely numeric; only the
+          # informational version may carry a pre-release suffix.
+          $numeric = ($version -split '-')[0]
+          if ($numeric -notmatch '^\d+\.\d+\.\d+$') {
+            throw "Could not derive a numeric version from '$version'."
+          }
+
+          Write-Host "Release version: $version"
+          Write-Host "Assembly version: $numeric.0"
           "semver=$version" >> $env:GITHUB_OUTPUT
+          "numeric=$numeric" >> $env:GITHUB_OUTPUT
 
       - name: Restore
         run: dotnet restore DesktopControlCenter.sln
@@ -81,8 +92,9 @@ jobs:
             --self-contained true `
             --output artifacts/publish `
             -p:Version=${{ steps.version.outputs.semver }} `
-            -p:AssemblyVersion=${{ steps.version.outputs.semver }} `
-            -p:FileVersion=${{ steps.version.outputs.semver }}
+            -p:AssemblyVersion=${{ steps.version.outputs.numeric }}.0 `
+            -p:FileVersion=${{ steps.version.outputs.numeric }}.0 `
+            -p:InformationalVersion=${{ steps.version.outputs.semver }}
           if ($LASTEXITCODE -ne 0) { throw 'Publish failed.' }
 
       - name: Assemble portable folder
@@ -123,7 +135,9 @@ jobs:
             --runtime $env:RUNTIME `
             --self-contained true `
             --output artifacts/publish `
-            -p:Version=${{ needs.portable.outputs.version }}
+            -p:Version=${{ needs.portable.outputs.version }} `
+            -p:AssemblyVersion=${{ needs.portable.outputs.numeric }}.0 `
+            -p:FileVersion=${{ needs.portable.outputs.numeric }}.0
           if ($LASTEXITCODE -ne 0) { throw 'Publish failed.' }
 
       - name: Install Inno Setup
