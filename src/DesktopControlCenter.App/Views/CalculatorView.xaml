@@ -29,7 +29,7 @@
       <RowDefinition Height="*" />
     </Grid.RowDefinitions>
 
-    <!-- ============================== Display ============================== -->
+    <!-- Display -->
     <Border Grid.Row="0"
             Style="{StaticResource Card.Sunken}"
             Padding="16,12"
@@ -47,7 +47,7 @@
       </StackPanel>
     </Border>
 
-    <!-- ============================== Keypad ============================== -->
+    <!-- Keypad -->
     <UniformGrid Grid.Row="1" Columns="4" VerticalAlignment="Stretch">
 
       <Button Style="{StaticResource CalcKey}" Content="C"

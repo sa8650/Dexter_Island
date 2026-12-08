@@ -21,7 +21,7 @@
       <ColumnDefinition x:Name="EditorColumn" Width="*" MinWidth="0" />
     </Grid.ColumnDefinitions>
 
-    <!-- ============================== List ============================== -->
+    <!-- List -->
     <Grid x:Name="ListPanel" Grid.Column="0">
       <Grid.RowDefinitions>
         <RowDefinition Height="Auto" />
@@ -128,7 +128,7 @@
       </Grid>
     </Grid>
 
-    <!-- ============================== Editor ============================== -->
+    <!-- Editor -->
     <Grid x:Name="EditorPanel" Grid.Column="2" Visibility="Collapsed">
       <Grid.RowDefinitions>
         <RowDefinition Height="Auto" />

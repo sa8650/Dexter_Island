@@ -6,7 +6,7 @@
     theme brushes so the four presets stay consistent.
   -->
 
-  <!-- ============================== Typography ============================== -->
+  <!-- Typography -->
   <Style x:Key="Text.Caption" TargetType="TextBlock">
     <Setter Property="FontFamily" Value="{StaticResource Font.Ui}" />
     <Setter Property="FontSize" Value="{StaticResource FontSize.Caption}" />
@@ -72,7 +72,7 @@
     <Setter Property="VerticalAlignment" Value="Center" />
   </Style>
 
-  <!-- ============================== Buttons ============================== -->
+  <!-- Buttons -->
   <Style x:Key="Button.Base" TargetType="ButtonBase">
     <Setter Property="FontFamily" Value="{StaticResource Font.Ui}" />
     <Setter Property="FontSize" Value="{StaticResource FontSize.Body}" />
@@ -162,7 +162,7 @@
     <Setter Property="FontSize" Value="12" />
   </Style>
 
-  <!-- ============================== Focus visual ============================== -->
+  <!-- Focus visual -->
   <Style x:Key="Focus.Visual">
     <Setter Property="Control.Template">
       <Setter.Value>
@@ -176,7 +176,7 @@
     </Setter>
   </Style>
 
-  <!-- ============================== Inputs ============================== -->
+  <!-- Inputs -->
   <Style x:Key="TextBox.Base" TargetType="TextBox">
     <Setter Property="FontFamily" Value="{StaticResource Font.Ui}" />
     <Setter Property="FontSize" Value="{StaticResource FontSize.Body}" />
@@ -306,7 +306,7 @@
     <Setter Property="IsSnapToTickEnabled" Value="True" />
   </Style>
 
-  <!-- ============================== Progress ============================== -->
+  <!-- Progress -->
   <Style x:Key="Progress.Bar" TargetType="ProgressBar">
     <Setter Property="Height" Value="6" />
     <Setter Property="Foreground" Value="{StaticResource Brush.Accent}" />
@@ -330,7 +330,7 @@
     </Setter>
   </Style>
 
-  <!-- ============================== Empty states ============================== -->
+  <!-- Empty states -->
   <Style x:Key="Text.EmptyTitle" BasedOn="{StaticResource Text.Body}" TargetType="TextBlock">
     <Setter Property="FontWeight" Value="SemiBold" />
     <Setter Property="HorizontalAlignment" Value="Center" />

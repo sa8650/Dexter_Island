@@ -32,7 +32,7 @@
   <ScrollViewer Style="{StaticResource ScrollViewer.Page}" Padding="16,14">
     <StackPanel MaxWidth="760" HorizontalAlignment="Stretch">
 
-      <!-- ============================== Appearance ============================== -->
+      <!-- Appearance -->
       <TextBlock Style="{StaticResource Text.Label}" Text="Appearance" Margin="0,0,0,8" />
 
       <Border Style="{StaticResource SectionCard}">
@@ -93,7 +93,7 @@
         </StackPanel>
       </Border>
 
-      <!-- ============================== Modules ============================== -->
+      <!-- Modules -->
       <TextBlock Style="{StaticResource Text.Label}" Text="Modules" Margin="0,4,0,8" />
 
       <Border Style="{StaticResource SectionCard}">
@@ -120,7 +120,7 @@
 
                   <StackPanel Grid.Column="1" Margin="8,0" VerticalAlignment="Center">
                     <TextBlock Style="{StaticResource Text.Body}" Text="{Binding Label}" TextTrimming="CharacterEllipsis" />
-                    <TextBlock Style="{StaticResource Text.Caption}" Text="{Binding LockedNote}">
+                    <TextBlock Text="{Binding LockedNote}">
                       <TextBlock.Style>
                         <Style BasedOn="{StaticResource Text.Caption}" TargetType="TextBlock">
                           <Style.Triggers>
@@ -175,7 +175,7 @@
         </StackPanel>
       </Border>
 
-      <!-- ============================== Window ============================== -->
+      <!-- Window -->
       <TextBlock Style="{StaticResource Text.Label}" Text="Window" Margin="0,4,0,8" />
 
       <Border Style="{StaticResource SectionCard}">
@@ -250,7 +250,7 @@
         </StackPanel>
       </Border>
 
-      <!-- ============================== Monitoring ============================== -->
+      <!-- Monitoring -->
       <TextBlock Style="{StaticResource Text.Label}" Text="Monitoring" Margin="0,4,0,8" />
 
       <Border Style="{StaticResource SectionCard}">
@@ -284,7 +284,7 @@
         </StackPanel>
       </Border>
 
-      <!-- ============================== Shortcuts & startup ============================== -->
+      <!-- Shortcuts & startup -->
       <TextBlock Style="{StaticResource Text.Label}" Text="Shortcuts and startup" Margin="0,4,0,8" />
 
       <Border Style="{StaticResource SectionCard}">
@@ -328,7 +328,7 @@
         </StackPanel>
       </Border>
 
-      <!-- ============================== Data & privacy ============================== -->
+      <!-- Data & privacy -->
       <TextBlock Style="{StaticResource Text.Label}" Text="Data and privacy" Margin="0,4,0,8" />
 
       <Border Style="{StaticResource SectionCard}">

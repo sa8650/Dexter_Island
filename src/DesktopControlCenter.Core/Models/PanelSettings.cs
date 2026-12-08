@@ -49,7 +49,7 @@ public sealed class PanelSettings
     /// </summary>
     /// <remarks>
     /// Persisted as a string so that a v1 file containing the old numeric theme
-    /// cannot be mistaken for a preset value. <see cref="SettingsMigration"/>
+    /// cannot be mistaken for a preset value. <c>SettingsMigration</c>
     /// rewrites the old form before this property is bound.
     /// </remarks>
     [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<ThemePreset>))]

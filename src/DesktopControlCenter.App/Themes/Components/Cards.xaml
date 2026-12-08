@@ -55,7 +55,7 @@
     <Setter Property="Focusable" Value="False" />
   </Style>
 
-  <!-- ===================== Theme preset swatch ===================== -->
+  <!-- Theme preset swatch -->
   <!--
     One card in the Appearance section. The inner preview is painted from the
     preset's own colours, which the option view model supplies, so the swatch can

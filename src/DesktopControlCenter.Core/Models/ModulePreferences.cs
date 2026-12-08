@@ -47,6 +47,19 @@ public static class ModuleIds
     /// <summary>Modules the user may disable. Settings is deliberately absent.</summary>
     public static IReadOnlyList<string> Configurable { get; } = [Home, System, Productivity, Launcher];
 
+    /// <summary>
+    /// True when a module can be hidden from the navigation strip.
+    /// </summary>
+    /// <param name="id">Module identifier.</param>
+    /// <remarks>
+    /// Home and Settings are structural: the panel opens on Home and Settings is
+    /// the only place modules can be re-enabled, so hiding either would leave the
+    /// user with no way back.
+    /// </remarks>
+    public static bool CanBeDisabled(string id) =>
+        !string.Equals(id, Home, StringComparison.Ordinal) &&
+        !string.Equals(id, Settings, StringComparison.Ordinal);
+
     /// <summary>Returns true when an identifier is a known module.</summary>
     /// <param name="id">Candidate identifier.</param>
     public static bool IsKnown(string? id) => id is not null && DefaultOrder.Contains(id, StringComparer.Ordinal);
@@ -109,19 +122,6 @@ public static class ModuleOrdering
 
         return (order, [.. order.Where(id => enabled.Contains(id, StringComparer.Ordinal))]);
     }
-
-    /// <summary>
-    /// True when a module can be hidden from the navigation strip.
-    /// </summary>
-    /// <param name="id">Module identifier.</param>
-    /// <remarks>
-    /// Home and Settings are structural: the panel opens on Home and Settings is
-    /// the only place modules can be re-enabled, so hiding either would leave the
-    /// user with no way back.
-    /// </remarks>
-    public static bool CanBeDisabled(string id) =>
-        !string.Equals(id, ModuleIds.Home, StringComparison.Ordinal) &&
-        !string.Equals(id, ModuleIds.Settings, StringComparison.Ordinal);
 
     /// <summary>True when a module is enabled in the resolved list.</summary>
     /// <param name="enabled">Resolved enabled list.</param>

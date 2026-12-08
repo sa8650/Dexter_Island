@@ -54,12 +54,11 @@
       <RowDefinition Height="*" />
     </Grid.RowDefinitions>
 
-    <!-- ============================== Add form ============================== -->
+    <!-- Add form -->
     <!-- Wrapping panel: the title, date and button sit on one line when there is
          room and flow onto further lines when there is not. -->
     <WrapPanel Grid.Row="0" Margin="0,0,0,10">
-      <TextBox Style="{StaticResource TextBox.Base}"
-               MinWidth="140"
+      <TextBox MinWidth="140"
                MinHeight="{StaticResource Size.ControlMin}"
                Margin="0,0,6,6"
                AutomationProperties.Name="New task title"
@@ -100,7 +99,7 @@
         <ColumnDefinition Width="3*" MinWidth="0" />
       </Grid.ColumnDefinitions>
 
-      <!-- ============================== Task list ============================== -->
+      <!-- Task list -->
       <Grid Grid.Column="0">
         <Grid.RowDefinitions>
           <RowDefinition Height="Auto" />
@@ -222,7 +221,7 @@
         </Grid>
       </Grid>
 
-      <!-- ============================== Calendar ============================== -->
+      <!-- Calendar -->
       <Border Grid.Column="2" Style="{StaticResource Card}" Padding="12">
         <Grid>
           <Grid.RowDefinitions>

@@ -43,7 +43,7 @@
       </tb:TaskbarIcon.ContextMenu>
     </tb:TaskbarIcon>
 
-    <!-- ============================ Collapsed notch ============================ -->
+    <!-- Collapsed notch -->
     <!-- The notch stays pure black in every preset; it is the product's identity. -->
     <Border x:Name="NotchHost"
             CornerRadius="{StaticResource Radius.Pill}"
@@ -103,7 +103,7 @@
       </Grid>
     </Border>
 
-    <!-- ============================ Expanded panel ============================ -->
+    <!-- Expanded panel -->
     <Border x:Name="PanelHost"
             CornerRadius="{StaticResource Radius.Xl}"
             Background="{StaticResource Brush.Surface}"
@@ -124,7 +124,7 @@
           <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <!-- ------------------------------ Header ------------------------------ -->
+        <!-- Header -->
         <Border Grid.Row="0"
                 Padding="18,12"
                 BorderBrush="{StaticResource Brush.Border}"
@@ -203,7 +203,7 @@
           </Grid>
         </Border>
 
-        <!-- ----------------------------- Content ----------------------------- -->
+        <!-- Content -->
         <Grid Grid.Row="1" ClipToBounds="True">
           <views:HomeView DataContext="{Binding ActiveViewModel}"
                           Visibility="{Binding DataContext.IsHomeSelected, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVisibility}}" />
@@ -277,7 +277,7 @@
                               Visibility="{Binding IsSettingsSelected, Converter={StaticResource BoolToVisibility}}" />
         </Grid>
 
-        <!-- --------------------------- Bottom navigation --------------------------- -->
+        <!-- Bottom navigation -->
         <Border Grid.Row="2"
                 BorderBrush="{StaticResource Brush.Border}"
                 BorderThickness="0,1,0,0"
@@ -322,6 +322,7 @@
                       <DataTrigger Binding="{Binding IsSelected}" Value="True">
                         <Setter TargetName="NavButton" Property="Tag" Value="Selected" />
                       </DataTrigger>
+                    </DataTemplate.Triggers>
                   </DataTemplate>
                 </ItemsControl.ItemTemplate>
               </ItemsControl>

@@ -125,7 +125,7 @@
     </Setter>
   </Style>
 
-  <!-- ===================== Calendar day cell ===================== -->
+  <!-- Calendar day cell -->
   <!--
     Used by the Tasks calendar. Square-ish and star-sized by its UniformGrid
     parent, so it can never be wider than a seventh of the card.
