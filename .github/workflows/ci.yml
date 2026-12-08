@@ -113,6 +113,7 @@ jobs:
         run: |
           $failed = 0
           $total = 0
+          $table = New-Object System.Collections.Generic.List[string]
           $trxFiles = @(Get-ChildItem -Path artifacts/test-results -Filter *.trx -Recurse)
           Write-Host "TRX files found: $($trxFiles.Count)"
 
@@ -130,10 +131,7 @@ jobs:
               $filePassed = [int]$counters.GetAttribute('passed')
               Write-Host "$($file.Name): total=$fileTotal failed=$fileFailed"
 
-              # Per-project counts are published as notices so the documented
-              # result table can be checked against a real run rather than
-              # reconstructed by hand.
-              Write-Host "::notice title=Tests $($file.BaseName)::total=$fileTotal passed=$filePassed failed=$fileFailed"
+              $table += "$($file.BaseName)=$fileTotal"
 
               $failed += $fileFailed
               $total += $fileTotal
@@ -144,6 +142,12 @@ jobs:
           }
 
           Write-Host "Aggregate: total=$total failed=$failed"
+          Write-Host "Per project: $($table -join ', ')"
+
+          # One notice with the whole table: a per-project notice is silently
+          # truncated once a check run carries several, which hides the very
+          # numbers the delivery notes quote.
+          Write-Host "::notice title=Tests::$total executed, $failed failed. $($table -join ', ')"
           $verdict = if ($failed -eq 0 -and $total -gt 0) { 'passed' } else { 'failed' }
           Write-Host "Verdict: $verdict"
           "verdict=$verdict" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
