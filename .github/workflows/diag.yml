@@ -33,36 +33,14 @@ jobs:
         if: always()
         shell: pwsh
         run: |
-          # Coverage is reported per product assembly. Test projects run in
-          # parallel so each produces its own report; merge by package name.
-          $acc = @{}
-          Get-ChildItem -Path diag-coverage -Recurse -Filter 'coverage.cobertura.xml' | ForEach-Object {
-            [xml]$x = Get-Content $_.FullName
-            foreach ($pkg in $x.coverage.packages.package) {
-              $name = $pkg.name
-              if (-not $acc.ContainsKey($name)) { $acc[$name] = @{ Lines = 0; Covered = 0; BranchValid = 0; BranchCovered = 0 } }
-              $acc[$name].Lines += [double]$pkg.'lines-valid'
-              $acc[$name].Covered += [double]$pkg.'lines-covered'
-              $acc[$name].BranchValid += [double]$pkg.'branches-valid'
-              $acc[$name].BranchCovered += [double]$pkg.'branches-covered'
-            }
-          }
-          $rows = foreach ($k in $acc.Keys) {
-            $v = $acc[$k]
-            [pscustomobject]@{
-              Assembly = $k -replace '\.', '.'
-              Line = if ($v.Lines -gt 0) { [math]::Round($v.Covered / $v.Lines * 100, 1) } else { 0 }
-              Branch = if ($v.BranchValid -gt 0) { [math]::Round($v.BranchCovered / $v.BranchValid * 100, 1) } else { 0 }
-              Lines = $v.Lines
-              Covered = $v.Covered
-            }
-          }
+          dotnet tool install --global dotnet-reportgenerator-globaltool --version 5.4.5 | Out-Null
+          $env:PATH = "$env:PATH;$env:USERPROFILE\.dotnet\tools"
+          reportgenerator "-reports:diag-coverage/**/coverage.cobertura.xml" "-targetdir:diag-cov" "-reporttypes:TextSummary" "-assemblyfilters:+DesktopControlCenter*" | Out-Null
+
           $out = @()
-          $out += '===== COVERAGE ====='
-          $out += ($rows | Sort-Object Assembly | Format-Table -AutoSize | Out-String -Width 120)
-          $totalLines = ($rows | Measure-Object -Property Lines -Sum).Sum
-          $totalCovered = ($rows | Measure-Object -Property Covered -Sum).Sum
-          $out += "TOTAL lines: $totalCovered / $totalLines = $([math]::Round($totalCovered / [math]::Max($totalLines,1) * 100, 1))%"
+          $out += '===== COVERAGE (merged across all test projects) ====='
+          if (Test-Path diag-cov/Summary.txt) { $out += (Get-Content diag-cov/Summary.txt) }
+          else { $out += 'no coverage summary produced' }
           $out += '===== TEST SUMMARY ====='
           $out += (Select-String -Path diag-test.log -Pattern 'Passed!|Failed!|Total tests|Passed: |Failed: ' | ForEach-Object { $_.Line })
           $out += '===== STATUS ====='
