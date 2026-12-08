@@ -2,7 +2,6 @@
 
   <PropertyGroup>
     <TargetFramework>net10.0-windows</TargetFramework>
-    <UseWindowsForms>true</UseWindowsForms>
     <UseWPF>true</UseWPF>
     <RootNamespace>DesktopControlCenter.SystemMonitor</RootNamespace>
     <AssemblyName>DesktopControlCenter.SystemMonitor</AssemblyName>

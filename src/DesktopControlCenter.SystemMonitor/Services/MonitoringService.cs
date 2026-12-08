@@ -28,7 +28,7 @@ public sealed class MonitoringService : IHostedService, IDisposable
     private readonly CancellationTokenSource _stopping = new();
 
     private MetricsHistory _history;
-    private Timer? _timer;
+    private System.Threading.Timer? _timer;
     private int _intervalMs;
     private MetricsAggregator.SamplingOptions _options;
     private bool _suspended;
@@ -72,7 +72,7 @@ public sealed class MonitoringService : IHostedService, IDisposable
         _options = BuildOptions(_settings.Current.Monitor);
         _history = new MetricsHistory(_settings.Current.Monitor.HistoryLength);
 
-        _timer = new Timer(OnTimerTick, null, TimeSpan.FromMilliseconds(250), TimeSpan.FromMilliseconds(_intervalMs));
+        _timer = new System.Threading.Timer(OnTimerTick, null, TimeSpan.FromMilliseconds(250), TimeSpan.FromMilliseconds(_intervalMs));
         _logger.LogInformation("Monitoring started with a {Interval} ms interval.", _intervalMs);
         return Task.CompletedTask;
     }

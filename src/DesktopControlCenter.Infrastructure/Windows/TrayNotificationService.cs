@@ -1,3 +1,4 @@
+using System.IO;
 using System.Windows;
 using DesktopControlCenter.Core.Interfaces;
 using Microsoft.Extensions.Logging;
@@ -44,7 +45,7 @@ public sealed class TrayNotificationService : INotificationService
             return;
         }
 
-        Application.Current?.Dispatcher.Invoke(() =>
+        System.Windows.Application.Current?.Dispatcher.Invoke(() =>
         {
             try
             {

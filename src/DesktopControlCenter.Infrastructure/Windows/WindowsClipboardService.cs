@@ -35,7 +35,7 @@ public sealed class WindowsClipboardService : IClipboardService
     /// <inheritdoc />
     public string? GetText()
     {
-        if (!OperatingSystem.IsWindows() || !Clipboard.ContainsText())
+        if (!OperatingSystem.IsWindows() || !System.Windows.Clipboard.ContainsText())
         {
             return null;
         }
@@ -44,7 +44,7 @@ public sealed class WindowsClipboardService : IClipboardService
         {
             try
             {
-                return Clipboard.GetText();
+                return System.Windows.Clipboard.GetText();
             }
             catch (COMException)
             {
@@ -74,7 +74,7 @@ public sealed class WindowsClipboardService : IClipboardService
         {
             try
             {
-                Clipboard.SetText(text);
+                System.Windows.Clipboard.SetText(text);
                 return OperationResult.Ok();
             }
             catch (COMException)

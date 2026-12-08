@@ -12,6 +12,9 @@ public sealed record Migration(int Version, string Name, string Sql);
 /// </summary>
 public static class Migrations
 {
+    /// <summary>Number of migrations defined in this build.</summary>
+    public static int Count => All.Count;
+
     /// <summary>All migrations known to this build, in ascending version order.</summary>
     public static IReadOnlyList<Migration> All { get; } =
     [

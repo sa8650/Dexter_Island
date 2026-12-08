@@ -1,3 +1,4 @@
+using System.IO;
 using DesktopControlCenter.Core.Interfaces;
 using DesktopControlCenter.Core.Models;
 using Microsoft.Extensions.Logging;

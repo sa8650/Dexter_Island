@@ -6,7 +6,6 @@
     <AssemblyName>DesktopControlCenter.SystemMonitor.Tests</AssemblyName>
     <IsPackable>false</IsPackable>
     <IsTestProject>true</IsTestProject>
-    <UseWindowsForms>true</UseWindowsForms>
     <UseWPF>true</UseWPF>
     
   </PropertyGroup>

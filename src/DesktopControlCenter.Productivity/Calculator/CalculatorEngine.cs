@@ -288,11 +288,6 @@ public sealed class CalculatorEngine
                     return CalculatorStatus.Rejected;
             }
 
-            if (decimal.IsNaN(result) || decimal.IsInfinity(result))
-            {
-                return CalculatorStatus.Overflow;
-            }
-
             return CalculatorStatus.Ok;
         }
         catch (OverflowException)
