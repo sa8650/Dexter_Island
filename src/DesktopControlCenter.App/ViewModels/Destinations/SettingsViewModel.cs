@@ -1,18 +1,120 @@
+using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.IO;
+using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using DesktopControlCenter.Core.Common;
 using DesktopControlCenter.Core.Interfaces;
 using DesktopControlCenter.Core.Models;
 using DesktopControlCenter.SystemMonitor.Services;
 using Microsoft.Extensions.Logging;
-using ThemeMode = DesktopControlCenter.Core.Models.ThemeMode;
 
 namespace DesktopControlCenter.App.ViewModels.Destinations;
 
+/// <summary>A selectable appearance preset shown as a swatch card.</summary>
+public sealed partial class ThemeOptionViewModel : ObservableObject
+{
+    /// <summary>Creates an option.</summary>
+    /// <param name="preset">Preset it selects.</param>
+    /// <param name="label">Display name.</param>
+    /// <param name="description">One-line description.</param>
+    /// <param name="surface">Swatch background for the preview.</param>
+    /// <param name="accent">Swatch accent for the preview.</param>
+    public ThemeOptionViewModel(
+        ThemePreset preset,
+        string label,
+        string description,
+        string surface,
+        string accent)
+    {
+        Preset = preset;
+        Label = label;
+        Description = description;
+        Surface = surface;
+        Accent = accent;
+    }
+
+    /// <summary>Preset this option selects.</summary>
+    public ThemePreset Preset { get; }
+
+    /// <summary>Display name.</summary>
+    public string Label { get; }
+
+    /// <summary>One-line description.</summary>
+    public string Description { get; }
+
+    /// <summary>Swatch background colour.</summary>
+    public string Surface { get; }
+
+    /// <summary>Swatch accent colour.</summary>
+    public string Accent { get; }
+
+    private bool _isSelected;
+
+    /// <summary>True when this preset is the active one.</summary>
+    public bool IsSelected
+    {
+        get => _isSelected;
+        set => SetProperty(ref _isSelected, value);
+    }
+}
+
+/// <summary>A module row in the Modules settings section.</summary>
+public sealed partial class ModuleOptionViewModel : ObservableObject
+{
+    private readonly Action _changed;
+
+    /// <summary>Creates a module row.</summary>
+    /// <param name="id">Stable module identifier.</param>
+    /// <param name="label">Display name.</param>
+    /// <param name="isEnabled">Whether it is currently shown in the strip.</param>
+    /// <param name="canDisable">False for modules that must always be available.</param>
+    /// <param name="changed">Callback invoked after a change.</param>
+    public ModuleOptionViewModel(string id, string label, bool isEnabled, bool canDisable, Action changed)
+    {
+        Id = id;
+        Label = label;
+        _isEnabled = isEnabled;
+        CanDisable = canDisable;
+        _changed = changed;
+    }
+
+    /// <summary>Stable module identifier.</summary>
+    public string Id { get; }
+
+    /// <summary>Display name.</summary>
+    public string Label { get; }
+
+    /// <summary>False for Home and Settings, which cannot be hidden.</summary>
+    public bool CanDisable { get; }
+
+    /// <summary>True when the module appears in the navigation strip.</summary>
+    public bool IsEnabled
+    {
+        get => _isEnabled;
+        set
+        {
+            if (!CanDisable)
+            {
+                return;
+            }
+
+            if (SetProperty(ref _isEnabled, value))
+            {
+                _changed();
+            }
+        }
+    }
+
+    private bool _isEnabled;
+
+    /// <summary>Explains why a locked module cannot be turned off.</summary>
+    public string LockedNote => CanDisable ? string.Empty : "Always shown";
+}
+
 /// <summary>
-/// Settings destination: appearance, placement, shortcuts, startup, monitoring
-/// frequency, clipboard retention, data location and backup.
+/// Settings destination: appearance, modules, placement, shortcuts, startup,
+/// monitoring frequency, clipboard retention, data location and backup.
 /// </summary>
 public sealed partial class SettingsViewModel : ViewModels.ViewModelBase
 {
@@ -47,10 +149,13 @@ public sealed partial class SettingsViewModel : ViewModels.ViewModelBase
         _database = database ?? throw new ArgumentNullException(nameof(database));
         _monitoring = monitoring ?? throw new ArgumentNullException(nameof(monitoring));
         _paths = paths ?? throw new ArgumentNullException(nameof(paths));
+
+        BuildModuleOptions();
+        NotifyThemeSelection();
     }
 
-    /// <summary>Selected theme.</summary>
-    public ThemeMode Theme
+    /// <summary>Selected appearance preset.</summary>
+    public ThemePreset Theme
     {
         get => _settings.Current.Panel.Theme;
         set
@@ -67,14 +172,20 @@ public sealed partial class SettingsViewModel : ViewModels.ViewModelBase
         }
     }
 
-    /// <summary>True when the light theme is selected.</summary>
-    public bool IsLightTheme => Theme == ThemeMode.Light;
+    /// <summary>The four appearance presets, in presentation order.</summary>
+    public IReadOnlyList<ThemeOptionViewModel> ThemeOptions { get; } =
+    [
+        new(ThemePreset.PureBlack, "Pure Black", "True black surfaces with a cool accent", "#000000", "#4C8DFF"),
+        new(ThemePreset.EmberDark, "Ember Dark", "Warm charcoal with an ember accent", "#141110", "#FF8A4C"),
+        new(ThemePreset.Vivid, "Vivid", "Deep indigo with a saturated accent", "#0D1024", "#7C6BFF"),
+        new(ThemePreset.Silver, "Silver", "Light neutral surfaces for daylight", "#F5F6F8", "#2563EB"),
+    ];
 
-    /// <summary>True when the dark theme is selected.</summary>
-    public bool IsDarkTheme => Theme == ThemeMode.Dark;
+    /// <summary>True when the follow-Windows preset is selected.</summary>
+    public bool IsSystemTheme => Theme == ThemePreset.System;
 
-    /// <summary>True when the system theme is selected.</summary>
-    public bool IsSystemTheme => Theme == ThemeMode.System;
+    /// <summary>Modules available to the navigation strip.</summary>
+    public ObservableCollection<ModuleOptionViewModel> Modules { get; } = [];
 
     /// <summary>Selected docking anchor.</summary>
     public PanelAnchor Anchor
@@ -264,13 +375,31 @@ public sealed partial class SettingsViewModel : ViewModels.ViewModelBase
         get => _settings.Current.Panel.PanelWidth;
         set
         {
-            double clamped = Math.Clamp(value, 420, 800);
+            double clamped = Math.Clamp(value, PanelLayout.MinPanelWidth, PanelLayout.MaxPanelWidth);
             if (Math.Abs(_settings.Current.Panel.PanelWidth - clamped) < 0.5)
             {
                 return;
             }
 
             _settings.Current.Panel.PanelWidth = clamped;
+            OnPropertyChanged();
+            _ = PersistAsync();
+        }
+    }
+
+    /// <summary>Panel height, clamped to the supported range.</summary>
+    public double PanelHeight
+    {
+        get => _settings.Current.Panel.PanelHeight;
+        set
+        {
+            double clamped = Math.Clamp(value, PanelLayout.MinPanelHeight, PanelLayout.MaxPanelHeight);
+            if (Math.Abs(_settings.Current.Panel.PanelHeight - clamped) < 0.5)
+            {
+                return;
+            }
+
+            _settings.Current.Panel.PanelHeight = clamped;
             OnPropertyChanged();
             _ = PersistAsync();
         }
@@ -288,10 +417,41 @@ public sealed partial class SettingsViewModel : ViewModels.ViewModelBase
         "Clipboard capture is off until you turn it on, and passwords cannot be detected reliably, " +
         "so keep capture off around sensitive content.";
 
-    /// <summary>Selects a theme.</summary>
-    /// <param name="mode">Theme to apply.</param>
+    /// <summary>Selects an appearance preset.</summary>
+    /// <param name="preset">Preset to apply.</param>
     [RelayCommand]
-    private void SetTheme(ThemeMode mode) => Theme = mode;
+    private void SetTheme(ThemePreset preset) => Theme = preset;
+
+    /// <summary>Moves a module earlier or later in the navigation strip.</summary>
+    /// <param name="request">Module and direction, packaged by the view.</param>
+    [RelayCommand]
+    private void MoveModule(Converters.ModuleMoveRequest? request)
+    {
+        if (request?.Module is not ModuleOptionViewModel module)
+        {
+            return;
+        }
+
+        int index = Modules.IndexOf(module);
+        int target = index + request.Offset;
+        if (index < 0 || target < 0 || target >= Modules.Count)
+        {
+            return;
+        }
+
+        Modules.Move(index, target);
+        PersistModulePreferences();
+    }
+
+    /// <summary>Restores the default module set and order.</summary>
+    [RelayCommand]
+    private void ResetModules()
+    {
+        _settings.Current.Panel.Modules = new ModulePreferences();
+        BuildModuleOptions();
+        PersistModulePreferences();
+        StatusMessage = "Modules restored to defaults";
+    }
 
     /// <summary>Selects a docking anchor.</summary>
     /// <param name="anchor">Anchor to apply.</param>
@@ -403,10 +563,54 @@ public sealed partial class SettingsViewModel : ViewModels.ViewModelBase
 
     private void NotifyThemeSelection()
     {
-        OnPropertyChanged(nameof(IsLightTheme));
-        OnPropertyChanged(nameof(IsDarkTheme));
+        foreach (ThemeOptionViewModel option in ThemeOptions)
+        {
+            option.IsSelected = option.Preset == Theme;
+        }
+
         OnPropertyChanged(nameof(IsSystemTheme));
     }
+
+    /// <summary>Rebuilds the module rows from persisted preferences.</summary>
+    public void BuildModuleOptions()
+    {
+        (IReadOnlyList<string> order, IReadOnlyList<string> enabled) =
+            ModuleOrdering.Resolve(_settings.Current.Panel.Modules);
+
+        Modules.Clear();
+        foreach (string id in order)
+        {
+            Modules.Add(new ModuleOptionViewModel(
+                id,
+                ModuleLabel(id),
+                enabled.Contains(id, StringComparer.Ordinal),
+                ModuleIds.CanBeDisabled(id),
+                PersistModulePreferences));
+        }
+    }
+
+    /// <summary>Writes the current module rows back to settings.</summary>
+    private void PersistModulePreferences()
+    {
+        _settings.Current.Panel.Modules = new ModulePreferences
+        {
+            EnabledModules = [.. Modules.Where(m => m.IsEnabled).Select(m => m.Id)],
+            ModuleOrder = [.. Modules.Select(m => m.Id)],
+        };
+
+        StatusMessage = "Modules updated";
+        _ = PersistAsync();
+    }
+
+    private static string ModuleLabel(string id) => id switch
+    {
+        ModuleIds.Home => "Home",
+        ModuleIds.System => "System",
+        ModuleIds.Productivity => "Productivity",
+        ModuleIds.Launcher => "Launcher",
+        ModuleIds.Settings => "Settings",
+        _ => id,
+    };
 
     private void RaiseAll()
     {
@@ -425,5 +629,7 @@ public sealed partial class SettingsViewModel : ViewModels.ViewModelBase
         OnPropertyChanged(nameof(ReduceMotion));
         OnPropertyChanged(nameof(AnimationDurationText));
         OnPropertyChanged(nameof(PanelWidth));
+        OnPropertyChanged(nameof(PanelHeight));
+        BuildModuleOptions();
     }
 }

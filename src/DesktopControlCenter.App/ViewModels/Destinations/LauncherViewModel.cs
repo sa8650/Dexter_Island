@@ -162,6 +162,10 @@ public sealed partial class LauncherViewModel : ViewModels.ViewModelBase
 
     private bool _isEditingShortcuts;
 
+    /// <summary>Shows or hides the custom shortcut editor.</summary>
+    [RelayCommand]
+    private void ToggleShortcutEditor() => IsEditingShortcuts = !IsEditingShortcuts;
+
     /// <summary>Asks the view to focus the search box.</summary>
     public void RequestSearchFocus() => FocusSearchRequested?.Invoke(this, EventArgs.Empty);
 

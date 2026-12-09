@@ -27,7 +27,8 @@ public static class SettingsValidator
     {
         settings ??= new AppSettings();
 
-        settings.SchemaVersion = Math.Max(1, settings.SchemaVersion);
+        // The document is migrated before binding, so the version is already current.
+        settings.SchemaVersion = Math.Max(SettingsMigration.CurrentVersion, settings.SchemaVersion);
 
         settings.Panel ??= new PanelSettings();
         settings.Monitor ??= new MonitorSettings();
@@ -46,10 +47,14 @@ public static class SettingsValidator
 
     private static void NormalizePanel(PanelSettings panel)
     {
+        // An undefined value can only come from a corrupted or hand-edited file;
+        // fall back to the shipped default rather than to "follow Windows".
         if (!Enum.IsDefined(panel.Theme))
         {
-            panel.Theme = ThemeMode.System;
+            panel.Theme = ThemePreset.PureBlack;
         }
+
+        panel.Modules ??= new ModulePreferences();
 
         if (!Enum.IsDefined(panel.Anchor))
         {
@@ -59,8 +64,8 @@ public static class SettingsValidator
         panel.MonitorIndex = Math.Max(0, panel.MonitorIndex);
         panel.EdgeMargin = Math.Clamp(panel.EdgeMargin, 0, 400);
         panel.AnimationDurationMs = Math.Clamp(panel.AnimationDurationMs, 0, 1_500);
-        panel.PanelWidth = Math.Clamp(panel.PanelWidth, 420, 1_200);
-        panel.PanelHeight = Math.Clamp(panel.PanelHeight, 420, 1_200);
+        panel.PanelWidth = Math.Clamp(panel.PanelWidth, PanelLayout.MinPanelWidth, PanelLayout.MaxPanelWidth);
+        panel.PanelHeight = Math.Clamp(panel.PanelHeight, PanelLayout.MinPanelHeight, PanelLayout.MaxPanelHeight);
         panel.UiScale = Math.Clamp(panel.UiScale, 0.8, 2.0);
         panel.GlobalHotkey = NormalizeHotkey(panel.GlobalHotkey, "Ctrl+Shift+Space");
         panel.LauncherHotkey = NormalizeHotkey(panel.LauncherHotkey, "Ctrl+Shift+L");

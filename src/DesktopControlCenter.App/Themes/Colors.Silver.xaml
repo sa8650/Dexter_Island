@@ -1,0 +1,51 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+  <!--
+Silver: a light shell with white cards. The notch stays black so the
+    collapsed pill remains the same object across every preset.
+    Every key below exists in all four theme dictionaries; the theme parity test
+    enforces that, so a missing colour can never surface as an invisible control.
+  -->
+
+  <!-- Surfaces -->
+  <SolidColorBrush x:Key="Brush.Window" Color="#EDEEF1" />
+  <SolidColorBrush x:Key="Brush.Surface" Color="#EDEEF1" />
+  <SolidColorBrush x:Key="Brush.SurfaceRaised" Color="#FFFFFF" />
+  <SolidColorBrush x:Key="Brush.SurfaceSunken" Color="#F5F6F8" />
+  <SolidColorBrush x:Key="Brush.Notch" Color="#0A0A0A" />
+  <SolidColorBrush x:Key="Brush.NotchBorder" Color="#D8DAE0" />
+  <SolidColorBrush x:Key="Brush.NotchText" Color="#17181C" />
+
+  <!-- Lines -->
+  <SolidColorBrush x:Key="Brush.Border" Color="#D8DAE0" />
+  <SolidColorBrush x:Key="Brush.BorderStrong" Color="#BFC2CB" />
+  <SolidColorBrush x:Key="Brush.Divider" Color="#D8DAE0" />
+
+  <!-- Text -->
+  <SolidColorBrush x:Key="Brush.Text" Color="#17181C" />
+  <SolidColorBrush x:Key="Brush.TextMuted" Color="#5B5F6B" />
+  <SolidColorBrush x:Key="Brush.TextFaint" Color="#8A8F9C" />
+
+  <!-- Accent -->
+  <SolidColorBrush x:Key="Brush.Accent" Color="#2F5BEA" />
+  <SolidColorBrush x:Key="Brush.AccentSoft" Color="#E2E8FD" />
+  <SolidColorBrush x:Key="Brush.OnAccent" Color="#FFFFFF" />
+
+  <!-- Module accents -->
+  <SolidColorBrush x:Key="Brush.Accent.System" Color="#2F5BEA" />
+  <SolidColorBrush x:Key="Brush.Accent.Productivity" Color="#12805A" />
+  <SolidColorBrush x:Key="Brush.Accent.Focus" Color="#B45309" />
+  <SolidColorBrush x:Key="Brush.Accent.Launcher" Color="#6D4AC7" />
+
+  <!-- Semantic -->
+  <SolidColorBrush x:Key="Brush.Success" Color="#12805A" />
+  <SolidColorBrush x:Key="Brush.Warning" Color="#9A6206" />
+  <SolidColorBrush x:Key="Brush.Danger" Color="#B42318" />
+  <SolidColorBrush x:Key="Brush.Overlay" Color="#44000000" />
+
+  <!-- Interaction states -->
+  <SolidColorBrush x:Key="Brush.Hover" Color="#E7E9EE" />
+  <SolidColorBrush x:Key="Brush.Selected" Color="#DDE2F8" />
+
+</ResourceDictionary>

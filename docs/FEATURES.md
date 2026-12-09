@@ -7,16 +7,19 @@ the limitation is stated rather than glossed over.
 
 | Feature | Behaviour |
 | --- | --- |
-| Floating pill | 440 × 76 rounded window at the top centre of the active monitor, always on top, no taskbar button. |
-| Expand / collapse | Cubic-eased width and height animation (configurable duration, disabled by "reduce motion"). `Esc` collapses. |
-| Dragging | Drag anywhere on the pill's drag region to move the window; the position is remembered and clamped to a visible work area on restore. |
-| Tray icon | Click toggles the panel, right-click menu offers Show/Hide, Overview, Settings and Quit. Closing the window hides to the tray. |
+| Floating notch | 420 × 44 pure-black capsule at the top centre of the chosen monitor, always on top, no taskbar button. The notch stays black in every theme; it is the product's resting identity. |
+| Expand / collapse | The notch grows into the panel with a cubic-eased resize, and the panel content scales in. Duration is configurable and "reduce motion" disables it. `Esc` collapses. |
+| Dragging | Drag the notch or the panel header to move the window; the position is clamped to a visible work area. |
+| Bottom navigation | A centred icon strip: Home, System, Productivity and Launcher, with Settings in the header and in the strip. One icon system (Segoe Fluent), one size, a tooltip and an accessible name on every item, and hover / active / focus states. The 150 px left rail is gone. |
+| Tray icon | Click toggles the panel, right-click menu offers Open, Launcher, Settings and Exit. Closing the window hides to the tray. |
 | Single instance | A named mutex; a second launch signals the running instance to show itself and then exits. |
 | Start with Windows | Per-user `Run` key, toggleable in Settings. No service, no admin rights. |
-| Global shortcut | `Ctrl+Shift+Space` by default, configurable. Registration failure (another app owns the combination) is reported in the status line instead of failing silently. |
-| Themes | Light and dark, switchable at runtime, or follow the Windows setting. |
-| Monitoring | High-DPI per-monitor v2 awareness, multi-monitor placement, and focus that stays out of the way: the pill does not activate itself when it updates. |
-| Keyboard | Full navigation with `Tab`/`Ctrl+Tab`, `Esc` to collapse, and shortcuts inside the launcher and calculator. |
+| Global shortcut | `Ctrl+Shift+Space` by default, configurable. A registration failure (another application owns the combination) is reported in the status line rather than failing silently. |
+| Appearance | Four complete presets — Pure Black (default), Ember Dark, Vivid and Silver — plus "follow Windows". Hot-switchable, persisted, and every preset defines the same 26 colour keys. |
+| Responsive layout | One breakpoint model drives every screen: compact below 720 DIP, medium to 899, wide at 900 and above. Dashboards go from three columns to two to one; the Launcher and Settings reflow with star sizing. |
+| Module management | Modules can be hidden and reordered from Settings and the choice persists. Home and Settings cannot be hidden, because hiding them would leave no way to re-enable anything. |
+| Monitoring | Per-monitor v2 DPI awareness, multi-monitor placement, and focus that stays out of the way: the panel does not activate itself when a sample arrives. |
+| Keyboard | Full navigation with `Tab`, `Esc` to collapse, arrow keys and `Enter` inside the launcher. |
 
 ## B. System monitor
 
@@ -41,6 +44,10 @@ intended behaviour.
 
 ## C. Productivity
 
+### Productivity hub
+Notes, tasks, the clipboard and the focus timer live behind one module with a
+horizontal sub-navigation strip, so the primary navigation stays four items.
+
 ### Clipboard manager
 - Opt-in text capture, searchable history, copy an entry back to the clipboard,
   delete one, clear all.
@@ -52,12 +59,17 @@ intended behaviour.
 - Create, edit, delete, search, pin.
 - Debounced autosave with a visible "Saving…/Saved" indicator.
 - Created and modified timestamps retained.
+- Two layouts. Above 900 DIP the list and editor sit side by side; below it they
+  are separate screens with a "Back to Notes" action. The editor is never
+  squeezed into a thin column.
 
 ### Tasks
 - Create, edit, complete, reopen, delete.
 - Optional due date, priority, notes.
 - Filters for open / done / all, plus free-text search.
 - Month calendar shows days that have due tasks and navigates from there.
+- The add form wraps instead of overflowing: the title field, date picker and
+  button flow onto a second line at compact widths.
 
 ### Pomodoro
 - Configurable focus, short break and long break durations, and the number of
@@ -92,6 +104,9 @@ is running. There is no background service and no scheduled task.
 - Recent and favourites lists, limited in size.
 - Keyboard: `Up`/`Down` to move, `Enter` to launch, `Esc` to return.
 - Index refresh on demand, and after a custom shortcut changes.
+- Each result row reserves separate columns for the icon, name and path, kind,
+  favourite and Open. The name column is the only one that flexes, so the two
+  actions can never overlap or be pushed off the row.
 - No recursion of whole drives: discovery is bounded by depth and entry count, and
   only known shortcut folders are walked.
 

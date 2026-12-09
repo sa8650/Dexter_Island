@@ -12,7 +12,7 @@ public sealed class SettingsValidatorTests
     {
         AppSettings settings = SettingsValidator.Normalize(null);
 
-        Assert.Equal(ThemeMode.System, settings.Panel.Theme);
+        Assert.Equal(ThemePreset.PureBlack, settings.Panel.Theme);
         Assert.Equal(PanelAnchor.TopCenter, settings.Panel.Anchor);
         Assert.Equal("Ctrl+Shift+Space", settings.Panel.GlobalHotkey);
     }

@@ -2,9 +2,10 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:views="clr-namespace:DesktopControlCenter.App.Views"
+        xmlns:vm="clr-namespace:DesktopControlCenter.App.ViewModels"
         xmlns:tb="clr-namespace:H.NotifyIcon;assembly=H.NotifyIcon.Wpf"
         Title="Desktop Control Center"
-        Width="440" Height="76"
+        Width="420" Height="44"
         WindowStyle="None"
         AllowsTransparency="True"
         Background="Transparent"
@@ -14,16 +15,18 @@
         WindowStartupLocation="Manual"
         UseLayoutRounding="True"
         SnapsToDevicePixels="True"
+        FontFamily="{StaticResource Font.Ui}"
+        TextOptions.TextFormattingMode="Ideal"
         AutomationProperties.Name="Desktop Control Center"
         AutomationProperties.HelpText="Press Control Shift Space to expand or collapse the control centre">
 
+  <!--
+    Two visual states share one window: a compact notch and the expanded panel.
+    Exactly one of them is visible at a time, driven by ShellViewModel.IsExpanded,
+    so the window can resize between them without swapping content trees.
+  -->
 
-  <Grid>
-    <!--
-      Tray icon. Owned by the window so its lifetime matches the application; the
-      context menu mirrors the panel's own commands and never introduces actions
-      that do not exist elsewhere.
-    -->
+  <Grid x:Name="RootGrid">
     <tb:TaskbarIcon x:Name="TrayIcon"
                     ToolTipText="Desktop Control Center"
                     NoLeftClickDelay="True"
@@ -40,45 +43,63 @@
       </tb:TaskbarIcon.ContextMenu>
     </tb:TaskbarIcon>
 
-    <!-- Collapsed pill -->
-    <Border x:Name="PillHost"
+    <!-- Collapsed notch -->
+    <!-- The notch stays pure black in every preset; it is the product's identity. -->
+    <Border x:Name="NotchHost"
             CornerRadius="{StaticResource Radius.Pill}"
-            Background="{StaticResource Brush.SurfaceRaised}"
-            BorderBrush="{StaticResource Brush.Border}"
+            Background="{StaticResource Brush.Notch}"
+            BorderBrush="{StaticResource Brush.NotchBorder}"
             BorderThickness="1"
             Effect="{StaticResource Effect.ShadowMd}"
-            Margin="10"
-            MouseLeftButtonDown="OnPillClicked"
+            Margin="6,5"
             Cursor="Hand"
+            MouseLeftButtonDown="OnNotchClicked"
+            ToolTip="Open Desktop Control Center"
+            AutomationProperties.Name="Control centre notch. Click or press Control Shift Space to open."
             Visibility="{Binding IsCollapsed, Converter={StaticResource BoolToVisibility}}">
-      <Grid Margin="16,9">
+      <Grid Margin="14,0">
         <Grid.ColumnDefinitions>
           <ColumnDefinition Width="Auto" />
           <ColumnDefinition Width="*" />
           <ColumnDefinition Width="Auto" />
         </Grid.ColumnDefinitions>
 
-        <Grid Width="18" Height="18" VerticalAlignment="Center">
-          <Ellipse Width="18" Height="18" Fill="{StaticResource Brush.AccentSoft}" />
-          <Ellipse Width="8" Height="8" Fill="{StaticResource Brush.Accent}" />
+        <!-- Mark: a filled ring, drawn rather than loaded, so it scales cleanly. -->
+        <Grid Width="16" Height="16" VerticalAlignment="Center">
+          <Ellipse Width="16" Height="16" Stroke="{StaticResource Brush.NotchText}" StrokeThickness="1.5" Opacity="0.9" />
+          <Ellipse Width="6" Height="6" Fill="{StaticResource Brush.NotchText}" />
         </Grid>
 
-        <TextBlock Grid.Column="1"
-                   Margin="10,0"
-                   VerticalAlignment="Center"
-                   Style="{StaticResource Text.Body}"
-                   FontWeight="SemiBold"
-                   Text="{Binding ProductName}" />
+        <StackPanel Grid.Column="1" Margin="10,0" VerticalAlignment="Center" Orientation="Horizontal">
+          <TextBlock Text="{Binding NotchPrimary}"
+                     FontFamily="{StaticResource Font.Display}"
+                     FontSize="13"
+                     FontWeight="SemiBold"
+                     Foreground="{StaticResource Brush.NotchText}"
+                     VerticalAlignment="Center" />
+          <TextBlock Text="{Binding NotchSecondary}"
+                     Margin="8,0,0,0"
+                     FontSize="11"
+                     Foreground="{StaticResource Brush.NotchText}"
+                     Opacity="0.55"
+                     VerticalAlignment="Center" />
+        </StackPanel>
 
-        <Border Grid.Column="2"
-                VerticalAlignment="Center"
-                Background="{StaticResource Brush.SurfaceSunken}"
-                CornerRadius="{StaticResource Radius.Pill}"
-                Padding="8,3">
-          <TextBlock Style="{StaticResource Text.Caption}"
+        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+          <TextBlock Text="{Binding HotkeyHint}"
                      FontFamily="{StaticResource Font.Mono}"
-                     Text="{Binding HotkeyHint}" />
-        </Border>
+                     FontSize="10"
+                     Foreground="{StaticResource Brush.NotchText}"
+                     Opacity="0.4"
+                     VerticalAlignment="Center"
+                     Margin="0,0,6,0" />
+          <TextBlock Text="&#xE70E;"
+                     FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
+                     FontSize="10"
+                     Foreground="{StaticResource Brush.NotchText}"
+                     Opacity="0.45"
+                     VerticalAlignment="Center" />
+        </StackPanel>
       </Grid>
     </Border>
 
@@ -89,7 +110,7 @@
             BorderBrush="{StaticResource Brush.Border}"
             BorderThickness="1"
             Effect="{StaticResource Effect.ShadowLg}"
-            Margin="10"
+            Margin="6,5"
             Visibility="{Binding IsExpanded, Converter={StaticResource BoolToVisibility}}"
             RenderTransformOrigin="0.5,0">
       <Border.RenderTransform>
@@ -103,38 +124,89 @@
           <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <!-- Header: title, theme, collapse and hide -->
+        <!-- Header -->
         <Border Grid.Row="0"
-                Padding="18,14"
+                Padding="18,12"
                 BorderBrush="{StaticResource Brush.Border}"
                 BorderThickness="0,0,0,1"
-                MouseLeftButtonDown="OnHeaderDrag">
+                MouseLeftButtonDown="OnHeaderDrag"
+                Background="Transparent">
           <Grid>
             <Grid.ColumnDefinitions>
               <ColumnDefinition Width="Auto" />
-              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="*" MinWidth="0" />
               <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
 
-            <Grid Width="24" Height="24" VerticalAlignment="Center">
-              <Ellipse Width="24" Height="24" Fill="{StaticResource Brush.AccentSoft}" />
-              <Ellipse Width="10" Height="10" Fill="{StaticResource Brush.Accent}" />
+            <Grid Width="30" Height="30" VerticalAlignment="Center">
+              <Border CornerRadius="{StaticResource Radius.Pill}"
+                      Background="{StaticResource Brush.AccentSoft}" />
+              <Ellipse Width="12" Height="12" Fill="{StaticResource Brush.Accent}" />
             </Grid>
 
+            <!-- Title column is star-sized: a long subtitle truncates instead of
+                 pushing the header buttons out of the window. -->
             <StackPanel Grid.Column="1" Margin="12,0" VerticalAlignment="Center">
-              <TextBlock Style="{StaticResource Text.Label}" Text="{Binding ProductName}" />
+              <TextBlock Style="{StaticResource Text.PageTitle}"
+                         Text="{Binding CurrentModuleTitle}" />
               <TextBlock Style="{StaticResource Text.Caption}"
-                         Text="{Binding ActiveViewModel.StatusMessage, TargetNullValue='Local-first. Nothing leaves this device.'}" />
+                         Margin="0,1,0,0"
+                         Text="{Binding HeaderSubtitle}" />
             </StackPanel>
 
             <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+              <!-- The battery chip is the first thing to go at compact widths: it
+                   is informational, while every icon button is an action. -->
+              <Border VerticalAlignment="Center"
+                      Margin="0,0,8,0"
+                      Padding="8,3"
+                      CornerRadius="{StaticResource Radius.Pill}"
+                      Background="{StaticResource Brush.SurfaceRaised}"
+                      BorderBrush="{StaticResource Brush.Border}"
+                      BorderThickness="1"
+                      ToolTip="Battery status">
+                <Border.Style>
+                  <Style TargetType="Border">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                    <Style.Triggers>
+                      <!-- Shown only when there is a battery AND room for it. -->
+                      <MultiDataTrigger>
+                        <MultiDataTrigger.Conditions>
+                          <Condition Binding="{Binding HasBattery}" Value="True" />
+                          <Condition Binding="{Binding Layout.IsCompact}" Value="False" />
+                        </MultiDataTrigger.Conditions>
+                        <Setter Property="Visibility" Value="Visible" />
+                      </MultiDataTrigger>
+                    </Style.Triggers>
+                  </Style>
+                </Border.Style>
+                <StackPanel Orientation="Horizontal">
+                  <TextBlock Text="&#xE83F;"
+                             FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
+                             FontSize="11"
+                             Foreground="{StaticResource Brush.TextMuted}"
+                             VerticalAlignment="Center" />
+                  <TextBlock Margin="5,0,0,0"
+                             FontSize="11"
+                             Foreground="{StaticResource Brush.Text}"
+                             Text="{Binding BatteryText}"
+                             VerticalAlignment="Center" />
+                </StackPanel>
+              </Border>
+
               <Button Style="{StaticResource Button.Icon}"
-                      ToolTip="Switch light or dark theme"
-                      AutomationProperties.Name="Switch theme"
-                      Command="{Binding ToggleThemeCommand}"
-                      Content="&#xE793;" />
+                      ToolTip="Cycle appearance preset"
+                      AutomationProperties.Name="Cycle appearance preset"
+                      Command="{Binding CycleThemeCommand}"
+                      Content="&#xE790;" />
               <Button Style="{StaticResource Button.Icon}"
-                      ToolTip="Collapse to the pill"
+                      ToolTip="Settings"
+                      AutomationProperties.Name="Open settings"
+                      Command="{Binding NavigateCommand}"
+                      CommandParameter="{x:Static vm:ShellModule.Settings}"
+                      Content="&#xE713;" />
+              <Button Style="{StaticResource Button.Icon}"
+                      ToolTip="Collapse to the notch"
                       AutomationProperties.Name="Collapse panel"
                       Command="{Binding CollapseCommand}"
                       Content="&#xE70E;" />
@@ -147,79 +219,138 @@
           </Grid>
         </Border>
 
-        <!-- Destination content -->
-        <Grid Grid.Row="1">
-          <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="Auto" />
-            <ColumnDefinition Width="*" />
-          </Grid.ColumnDefinitions>
+        <!-- Content -->
+        <Grid Grid.Row="1" ClipToBounds="True">
+          <views:HomeView DataContext="{Binding ActiveViewModel}"
+                          Visibility="{Binding DataContext.IsHomeSelected, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVisibility}}" />
 
-          <!-- Navigation rail -->
-          <Border Grid.Column="0"
-                  Width="150"
-                  Padding="10,12"
-                  BorderBrush="{StaticResource Brush.Border}"
-                  BorderThickness="0,0,1,0">
-            <ItemsControl ItemsSource="{Binding Navigation}" Focusable="False">
-              <ItemsControl.ItemTemplate>
-                <DataTemplate>
-                  <Button x:Name="NavButton"
-                          Margin="0,1"
-                          Style="{StaticResource Button.Nav}"
-                          Command="{Binding DataContext.NavigateCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                          CommandParameter="{Binding Destination}"
-                          AutomationProperties.Name="{Binding Label}">
-                    <StackPanel Orientation="Horizontal">
-                      <TextBlock Text="{Binding Glyph}"
-                                 FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
-                                 FontSize="14"
-                                 VerticalAlignment="Center" />
-                      <TextBlock Text="{Binding Label}" Margin="10,0,0,0" VerticalAlignment="Center" />
-                    </StackPanel>
-                  </Button>
-                </DataTemplate>
-              </ItemsControl.ItemTemplate>
-            </ItemsControl>
-          </Border>
+          <views:SystemView DataContext="{Binding ActiveViewModel}"
+                            Visibility="{Binding DataContext.IsSystemSelected, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVisibility}}" />
 
-          <!-- Active destination -->
-          <Grid Grid.Column="1" Margin="0">
-            <views:OverviewView DataContext="{Binding ActiveViewModel}"
-                                Visibility="{Binding IsOverviewSelected, Converter={StaticResource BoolToVisibility}}" />
-            <views:LauncherView DataContext="{Binding ActiveViewModel}"
-                                Visibility="{Binding IsLauncherSelected, Converter={StaticResource BoolToVisibility}}" />
-            <views:NotesView DataContext="{Binding ActiveViewModel}"
-                             Visibility="{Binding IsNotesSelected, Converter={StaticResource BoolToVisibility}}" />
-            <views:TasksView DataContext="{Binding ActiveViewModel}"
-                             Visibility="{Binding IsTasksSelected, Converter={StaticResource BoolToVisibility}}" />
-            <views:ClipboardView DataContext="{Binding ActiveViewModel}"
-                                 Visibility="{Binding IsClipboardSelected, Converter={StaticResource BoolToVisibility}}" />
-            <views:ToolsView DataContext="{Binding ActiveViewModel}"
-                             Visibility="{Binding IsToolsSelected, Converter={StaticResource BoolToVisibility}}" />
-            <views:SettingsView DataContext="{Binding ActiveViewModel}"
-                                Visibility="{Binding IsSettingsSelected, Converter={StaticResource BoolToVisibility}}" />
+          <!--
+            Productivity hosts five screens behind one module. Each section is its
+            own view bound to its own view model, so only the active one is
+            measured and the others cannot affect layout.
+          -->
+          <Grid Visibility="{Binding IsProductivitySelected, Converter={StaticResource BoolToVisibility}}">
+            <Grid.RowDefinitions>
+              <RowDefinition Height="Auto" />
+              <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <Border Grid.Row="0"
+                    Padding="16,8"
+                    BorderBrush="{StaticResource Brush.Border}"
+                    BorderThickness="0,0,0,1">
+              <ScrollViewer HorizontalScrollBarVisibility="Auto"
+                            VerticalScrollBarVisibility="Disabled"
+                            Focusable="False">
+                <ItemsControl ItemsSource="{Binding ProductivityTabs}" Focusable="False">
+                  <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                      <StackPanel Orientation="Horizontal" />
+                    </ItemsPanelTemplate>
+                  </ItemsControl.ItemsPanel>
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                      <Button x:Name="TabButton"
+                              Style="{StaticResource Button.Segment}"
+                              Margin="0,0,4,0"
+                              Command="{Binding DataContext.SelectSectionCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                              CommandParameter="{Binding Section}"
+                              AutomationProperties.Name="{Binding Label}"
+                              ToolTip="{Binding Label}"
+                              Content="{Binding Label}" />
+                      <DataTemplate.Triggers>
+                        <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                          <Setter TargetName="TabButton" Property="Tag" Value="Selected" />
+                        </DataTrigger>
+                      </DataTemplate.Triggers>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </ScrollViewer>
+            </Border>
+
+            <Grid Grid.Row="1" ClipToBounds="True">
+              <views:ClipboardView DataContext="{Binding ActiveViewModel}"
+                                   Visibility="{Binding DataContext.IsClipboardSectionSelected, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVisibility}}" />
+              <views:NotesView DataContext="{Binding ActiveViewModel}"
+                               Visibility="{Binding DataContext.IsNotesSectionSelected, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVisibility}}" />
+              <views:TasksView DataContext="{Binding ActiveViewModel}"
+                               Visibility="{Binding DataContext.IsTasksSectionSelected, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVisibility}}" />
+              <views:FocusView DataContext="{Binding ActiveViewModel}"
+                               Visibility="{Binding DataContext.IsFocusSectionSelected, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVisibility}}" />
+              <views:CalculatorView DataContext="{Binding ActiveViewModel}"
+                                    Visibility="{Binding DataContext.IsCalculatorSectionSelected, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVisibility}}" />
+            </Grid>
           </Grid>
+
+          <views:LauncherView DataContext="{Binding ActiveViewModel}"
+                              Visibility="{Binding IsLauncherSelected, Converter={StaticResource BoolToVisibility}}" />
+
+          <views:SettingsView DataContext="{Binding ActiveViewModel}"
+                              Visibility="{Binding IsSettingsSelected, Converter={StaticResource BoolToVisibility}}" />
         </Grid>
 
-        <!-- Footer -->
+        <!-- Bottom navigation -->
         <Border Grid.Row="2"
-                Padding="16,10"
                 BorderBrush="{StaticResource Brush.Border}"
-                BorderThickness="0,1,0,0">
-          <Grid>
+                BorderThickness="0,1,0,0"
+                Background="{StaticResource Brush.Surface}">
+          <Grid Margin="10,4">
             <Grid.ColumnDefinitions>
               <ColumnDefinition Width="*" />
               <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
 
-            <TextBlock Style="{StaticResource Text.Caption}"
-                       VerticalAlignment="Center"
-                       TextTrimming="CharacterEllipsis"
-                       Text="{Binding ActiveViewModel.ErrorMessage, TargetNullValue='All data stays on this device.'}" />
+            <!--
+              The strip is centred and allowed to scroll horizontally if a user
+              enables so many modules that it would otherwise overflow. It occupies
+              its own grid row, so it can never cover content.
+            -->
+            <ScrollViewer Grid.Column="0"
+                          HorizontalScrollBarVisibility="Auto"
+                          VerticalScrollBarVisibility="Disabled"
+                          HorizontalAlignment="Center"
+                          Focusable="False">
+              <ItemsControl ItemsSource="{Binding Navigation}" Focusable="False">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate>
+                    <StackPanel Orientation="Horizontal" />
+                  </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate>
+                    <Button x:Name="NavButton"
+                            Style="{StaticResource Button.NavItem}"
+                            Margin="2,0"
+                            Command="{Binding DataContext.NavigateCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                            CommandParameter="{Binding Module}"
+                            AutomationProperties.Name="{Binding Label}"
+                            ToolTip="{Binding Label}">
+                      <StackPanel>
+                        <TextBlock Style="{StaticResource Text.NavGlyph}" Text="{Binding Glyph}" />
+                        <TextBlock Style="{StaticResource Text.NavLabel}" Text="{Binding Label}" />
+                      </StackPanel>
+                    </Button>
+                    <DataTemplate.Triggers>
+                      <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                        <Setter TargetName="NavButton" Property="Tag" Value="Selected" />
+                      </DataTrigger>
+                    </DataTemplate.Triggers>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </ScrollViewer>
 
             <Button Grid.Column="1"
                     Style="{StaticResource Button.Ghost}"
+                    Margin="8,0,0,0"
+                    VerticalAlignment="Center"
                     FontSize="{StaticResource FontSize.Caption}"
+                    ToolTip="Quit Desktop Control Center"
+                    AutomationProperties.Name="Quit application"
                     Command="{Binding ExitCommand}"
                     Content="Quit" />
           </Grid>

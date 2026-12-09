@@ -65,6 +65,7 @@ public partial class App : Application
             sp.GetRequiredService<ILogger<TrayNotificationService>>()));
 
         collection.AddSingleton<OverviewViewModel>();
+        collection.AddSingleton<SystemViewModel>();
         collection.AddSingleton<LauncherViewModel>();
         collection.AddSingleton<NotesViewModel>();
         collection.AddSingleton<TasksViewModel>();

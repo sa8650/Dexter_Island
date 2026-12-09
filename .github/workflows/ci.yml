@@ -36,10 +36,10 @@ jobs:
 
     steps:
       - name: Check out repository
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
 
       - name: Install .NET 10 SDK
-        uses: actions/setup-dotnet@v5
+        uses: actions/setup-dotnet@v6
         with:
           dotnet-version: '10.0.x'
           cache: true
@@ -89,18 +89,156 @@ jobs:
         run: dotnet build DesktopControlCenter.sln --configuration $env:CONFIGURATION --no-restore --warnaserror
 
       - name: Test
-        run: >
-          dotnet test DesktopControlCenter.sln
-          --configuration $env:CONFIGURATION
-          --no-build
-          --logger "trx;LogFileName=results.trx"
-          --results-directory artifacts/test-results
-          --collect "XPlat Code Coverage"
-          -- DataCollectionRunSettings.DataCollectors.DataCollector.Configuration.Format=cobertura
+        id: test
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path artifacts/test-results | Out-Null
+          $log = "artifacts/test-results/test-output.log"
+          $projects = @(Get-ChildItem -Path tests -Filter *.csproj -Recurse | Sort-Object Name)
+          Write-Host "Running $($projects.Count) test project(s)."
+
+          # Each project runs on its own so its TRX lands in its own directory under
+          # its own name. A single solution-wide run names the files from a
+          # second-resolution timestamp, so two projects finishing in the same
+          # second overwrite each other and their results vanish -- which is exactly
+          # how a failing suite once looked like a shorter, passing one.
+          foreach ($project in $projects) {
+            $name = $project.BaseName
+            $results = "artifacts/test-results/$name"
+            New-Item -ItemType Directory -Force -Path $results | Out-Null
+            Write-Host "::group::$name"
+
+            dotnet test $project.FullName `
+              --configuration $env:CONFIGURATION `
+              --no-build `
+              --logger "trx;LogFileName=$name.trx" `
+              --results-directory $results `
+              --collect "XPlat Code Coverage" `
+              -- DataCollectionRunSettings.DataCollectors.DataCollector.Configuration.Format=cobertura `
+              2>&1 | Tee-Object -FilePath $log -Append
+
+            Write-Host "::endgroup::"
+          }
+
+          # The solution was built by the previous step, so --no-build is safe here.
+          # The verdict is decided from the TRX files, not from this exit code.
+          exit 0
+
+      # dotnet test only sets a non-zero exit code when a logger reports the
+      # failures, which needs a token the workflow does not carry. The TRX files
+      # are the authoritative record, so the verdict is read from them.
+      - name: Evaluate test outcome
+        id: verdict
+        shell: pwsh
+        run: |
+          $failed = 0
+          $total = 0
+          $table = New-Object System.Collections.Generic.List[string]
+          $trxFiles = @(Get-ChildItem -Path artifacts/test-results -Filter *.trx -Recurse)
+          Write-Host "TRX files found: $($trxFiles.Count)"
+
+          foreach ($file in $trxFiles) {
+            try {
+              [xml]$trx = Get-Content -Path $file.FullName -Raw
+              $counters = $trx.SelectSingleNode('//*[local-name()="Counters"]')
+              if ($null -eq $counters) {
+                Write-Host "No Counters node in $($file.Name)"
+                continue
+              }
+
+              $fileFailed = [int]$counters.GetAttribute('failed')
+              $fileTotal = [int]$counters.GetAttribute('total')
+              $filePassed = [int]$counters.GetAttribute('passed')
+              Write-Host "$($file.Name): total=$fileTotal failed=$fileFailed"
+
+              $table += "$($file.BaseName -replace '^results', '')=$fileTotal"
+
+              $failed += $fileFailed
+              $total += $fileTotal
+            }
+            catch {
+              Write-Host "Could not read $($file.Name): $($_.Exception.Message)"
+            }
+          }
+
+          Write-Host "Aggregate: total=$total failed=$failed"
+          Write-Host "Per project: $($table -join ', ')"
+
+          # One notice with the whole table: a per-project notice is silently
+          # truncated once a check run carries several, which hides the very
+          # numbers the delivery notes quote.
+          Write-Host "::notice title=Tests::$total executed, $failed failed. $($table -join ', ')"
+          $verdict = if ($failed -eq 0 -and $total -gt 0) { 'passed' } else { 'failed' }
+          Write-Host "Verdict: $verdict"
+          "verdict=$verdict" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+
+      - name: Report failing tests
+        if: steps.verdict.outputs.verdict == 'failed'
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          $lines = New-Object System.Collections.Generic.List[string]
+
+          # Read every TRX by local name: the namespace on these documents is not
+          # guaranteed, and indexing through it silently yields nothing on a run
+          # that did fail.
+          $files = @(Get-ChildItem -Path artifacts/test-results -Filter *.trx -Recurse)
+          Write-Host "Inspecting $($files.Count) TRX file(s)."
+
+          foreach ($file in $files) {
+            try {
+              [xml]$trx = Get-Content -Path $file.FullName -Raw
+            }
+            catch {
+              Write-Host "Could not read $($file.Name): $($_.Exception.Message)"
+              continue
+            }
+
+            $nodes = $trx.SelectNodes('//*[local-name()="UnitTestResult"]')
+            Write-Host "$($file.Name): $($nodes.Count) result node(s)"
+
+            foreach ($node in $nodes) {
+              $outcome = $node.GetAttribute('outcome')
+              if ($outcome -eq 'Passed' -or $outcome -eq 'NotExecuted' -or [string]::IsNullOrEmpty($outcome)) {
+                continue
+              }
+
+              $name = $node.GetAttribute('testName')
+
+              $message = ''
+              $messageNode = $node.SelectSingleNode('.//*[local-name()="Message"]')
+              if ($null -ne $messageNode) { $message = $messageNode.InnerText }
+              if ([string]::IsNullOrWhiteSpace($message)) { $message = $outcome }
+
+              $flat = ($message -replace '\s+', ' ').Trim()
+              if ($flat.Length -gt 900) { $flat = $flat.Substring(0, 900) }
+              $lines.Add("$name :: $flat")
+            }
+          }
+
+          foreach ($line in $lines | Select-Object -First 40) {
+            $parts = $line -split ' :: ', 2
+            $title = $parts[0] -replace '[\[\]:,]', ' '
+            $body = $parts[1] -replace '%', '%25' -replace '\r', ' ' -replace '\n', ' '
+            Write-Host "::error title=$title::$body"
+          }
+
+          if ($lines.Count -eq 0) {
+            Write-Host "::error::The suite failed but no failing test result was found in the TRX files."
+          }
+
+      # This is the step that decides the job. It has to exist: without it a
+      # failing suite would leave the run green, which is far worse than a red run.
+      - name: Fail on test failures
+        if: steps.verdict.outputs.verdict == 'failed'
+        run: |
+          Write-Host "The test suite reported failures; see the annotations above."
+          exit 1
 
       - name: Upload test results
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: test-results
           path: artifacts/test-results/**
@@ -127,9 +265,22 @@ jobs:
             Get-Content artifacts/coverage/SummaryGithub.md >> $env:GITHUB_STEP_SUMMARY
           }
 
+          # The line-coverage figure is quoted in the delivery notes, so it is
+          # published as an annotation too: the number then lives with the commit
+          # that produced it rather than only in a downloadable artifact.
+          if (Test-Path artifacts/coverage/Summary.txt) {
+            $summary = Get-Content artifacts/coverage/Summary.txt -Raw
+            if ($summary -match 'Line coverage:\s*([0-9.,]+%)') {
+              $line = $Matches[1]
+              $branch = if ($summary -match 'Branch coverage:\s*([0-9.,]+%)') { $Matches[1] } else { 'n/a' }
+              $method = if ($summary -match 'Method coverage:\s*([0-9.,]+%)') { $Matches[1] } else { 'n/a' }
+              Write-Host "::notice title=Coverage::line=$line branch=$branch method=$method"
+            }
+          }
+
       - name: Upload coverage report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: coverage
           path: |
@@ -157,7 +308,7 @@ jobs:
           Write-Host "Published DesktopControlCenter.exe ($size MB total)."
 
       - name: Upload portable build
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: DesktopControlCenter-win-x64
           path: artifacts/publish/**

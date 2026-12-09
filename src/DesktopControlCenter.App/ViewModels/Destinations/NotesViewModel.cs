@@ -123,6 +123,8 @@ public sealed partial class NotesViewModel : ViewModels.ViewModelBase, IDisposab
             {
                 OnPropertyChanged(nameof(HasSelection));
                 OnPropertyChanged(nameof(HasNoNotes));
+                _selectedNote = value?.Note;
+                OnPropertyChanged(nameof(SelectedNote));
             }
         }
     }
@@ -147,6 +149,76 @@ public sealed partial class NotesViewModel : ViewModels.ViewModelBase, IDisposab
 
     /// <summary>True when a note is open in the editor.</summary>
     public bool HasSelection => Editor is not null;
+
+    /// <summary>
+    /// True when the compact layout is showing the list instead of the editor.
+    /// </summary>
+    /// <remarks>
+    /// At wide widths both panes are visible and this flag is ignored. At compact
+    /// widths it decides which of the two fills the screen, which is what keeps
+    /// the editor out of a 180 px column.
+    /// </remarks>
+    public bool IsCompactListVisible
+    {
+        get => _isCompactListVisible;
+        set
+        {
+            if (SetProperty(ref _isCompactListVisible, value))
+            {
+                OnPropertyChanged(nameof(IsCompactEditorVisible));
+            }
+        }
+    }
+
+    private bool _isCompactListVisible = true;
+
+    /// <summary>Inverse of <see cref="IsCompactListVisible"/> for the editor pane.</summary>
+    public bool IsCompactEditorVisible => !IsCompactListVisible;
+
+    /// <summary>
+    /// Note currently highlighted in the list. Setting it opens that note.
+    /// </summary>
+    /// <remarks>
+    /// This exists so selecting a row in the list is a plain two-way binding
+    /// rather than a code-behind event handler.
+    /// </remarks>
+    public Note? SelectedNote
+    {
+        get => _selectedNote;
+        set
+        {
+            if (SetProperty(ref _selectedNote, value) && value is not null)
+            {
+                _ = OpenNoteFromListAsync(value);
+            }
+        }
+    }
+
+    private Note? _selectedNote;
+
+    /// <summary>
+    /// Opens a note and switches the compact layout to the editor.
+    /// </summary>
+    /// <param name="note">Note to open.</param>
+    [RelayCommand]
+    public async Task OpenNoteFromListAsync(Note? note)
+    {
+        if (note is null)
+        {
+            return;
+        }
+
+        await OpenNote(note).ConfigureAwait(true);
+        IsCompactListVisible = false;
+    }
+
+    /// <summary>Returns the compact layout to the list, saving first.</summary>
+    [RelayCommand]
+    public async Task ShowListAsync()
+    {
+        await SaveCurrentAsync().ConfigureAwait(true);
+        IsCompactListVisible = true;
+    }
 
     /// <summary>True when the list is empty.</summary>
     public bool HasNoNotes => Notes.Count == 0;

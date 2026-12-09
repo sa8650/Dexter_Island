@@ -22,7 +22,7 @@ public sealed class SettingsServiceTests : IDisposable
 
         AppSettings settings = await service.LoadAsync();
 
-        Assert.Equal(ThemeMode.System, settings.Panel.Theme);
+        Assert.Equal(ThemePreset.PureBlack, settings.Panel.Theme);
         Assert.False(settings.Clipboard.Enabled);
     }
 
@@ -31,7 +31,7 @@ public sealed class SettingsServiceTests : IDisposable
     {
         JsonSettingsService service = CreateService();
         AppSettings settings = await service.LoadAsync();
-        settings.Panel.Theme = ThemeMode.Dark;
+        settings.Panel.Theme = ThemePreset.Vivid;
         settings.Panel.EdgeMargin = 42;
         settings.Clipboard.Enabled = true;
         settings.Clipboard.RetentionLimit = 75;
@@ -42,7 +42,7 @@ public sealed class SettingsServiceTests : IDisposable
         JsonSettingsService reopened = CreateService();
         AppSettings reloaded = await reopened.LoadAsync();
 
-        Assert.Equal(ThemeMode.Dark, reloaded.Panel.Theme);
+        Assert.Equal(ThemePreset.Vivid, reloaded.Panel.Theme);
         Assert.Equal(42, reloaded.Panel.EdgeMargin);
         Assert.True(reloaded.Clipboard.Enabled);
         Assert.Equal(75, reloaded.Clipboard.RetentionLimit);
@@ -57,7 +57,7 @@ public sealed class SettingsServiceTests : IDisposable
 
         AppSettings settings = await service.LoadAsync();
 
-        Assert.Equal(ThemeMode.System, settings.Panel.Theme);
+        Assert.Equal(ThemePreset.PureBlack, settings.Panel.Theme);
         string[] quarantined = Directory.GetFiles(Path.Combine(_root, "backups"), "settings-corrupt-*.json");
         Assert.Single(quarantined);
     }
@@ -79,16 +79,17 @@ public sealed class SettingsServiceTests : IDisposable
     {
         JsonSettingsService service = CreateService();
         AppSettings settings = await service.LoadAsync();
-        settings.Panel.Theme = ThemeMode.Light;
+        // A non-default preset, so the reset assertion cannot pass by accident.
+        settings.Panel.Theme = ThemePreset.Silver;
         await service.UpdateAsync(settings);
 
         AppSettings reset = await service.ResetAsync();
 
-        Assert.Equal(ThemeMode.System, reset.Panel.Theme);
+        Assert.Equal(ThemePreset.PureBlack, reset.Panel.Theme);
 
         JsonSettingsService reopened = CreateService();
         AppSettings reloaded = await reopened.LoadAsync();
-        Assert.Equal(ThemeMode.System, reloaded.Panel.Theme);
+        Assert.Equal(ThemePreset.PureBlack, reloaded.Panel.Theme);
     }
 
     [Fact]

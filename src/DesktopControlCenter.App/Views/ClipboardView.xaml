@@ -2,7 +2,12 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-  <Grid Margin="16,14">
+  <!--
+    Clipboard history. Collection is opt-in: the toggle explains its state in text
+    and the history stays empty until the user turns it on.
+  -->
+
+  <Grid Margin="16,12">
     <Grid.RowDefinitions>
       <RowDefinition Height="Auto" />
       <RowDefinition Height="Auto" />
@@ -11,176 +16,194 @@
     </Grid.RowDefinitions>
 
     <!-- Header -->
-    <Grid Grid.Row="0">
+    <Grid Grid.Row="0" Margin="0,0,0,10">
       <Grid.ColumnDefinitions>
-        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="*" MinWidth="0" />
         <ColumnDefinition Width="Auto" />
       </Grid.ColumnDefinitions>
-      <StackPanel>
-        <TextBlock Style="{StaticResource Text.SectionTitle}" FontSize="18" Text="Clipboard history" />
-        <TextBlock Style="{StaticResource Text.Caption}" Text="{Binding CollectionStateText}" />
-      </StackPanel>
-      <CheckBox Grid.Column="1"
-                VerticalAlignment="Center"
-                IsChecked="{Binding IsCollectionEnabled, Mode=TwoWay}"
-                Content="Capture clipboard"
-                AutomationProperties.Name="Enable clipboard capture" />
-    </Grid>
 
-    <!-- Privacy notice -->
-    <Border Grid.Row="1" Margin="0,10,0,8" Style="{StaticResource Card.Sunken}" Padding="12,9">
-      <StackPanel>
-        <TextBlock Style="{StaticResource Text.Label}" FontSize="12" Text="Privacy" />
+      <StackPanel VerticalAlignment="Center">
+        <TextBlock Style="{StaticResource Text.SectionTitle}" Text="Clipboard" />
         <TextBlock Style="{StaticResource Text.Caption}"
-                   Margin="0,3,0,0"
-                   TextWrapping="Wrap"
-                   Text="Clipboard capture is off until you turn it on. Text is stored only on this device and is never uploaded. Passwords and other secrets cannot be detected reliably, so pause capture when copying sensitive content." />
+                   Margin="0,1,0,0"
+                   Text="{Binding CollectionStateText}"
+                   TextTrimming="CharacterEllipsis"
+                   TextWrapping="Wrap" />
       </StackPanel>
-    </Border>
 
-    <!-- Search -->
-    <Grid Grid.Row="2">
-      <Grid.RowDefinitions>
-        <RowDefinition Height="Auto" />
-        <RowDefinition Height="*" />
-      </Grid.RowDefinitions>
-
-      <Grid>
-        <Grid.ColumnDefinitions>
-          <ColumnDefinition Width="*" />
-          <ColumnDefinition Width="Auto" />
-        </Grid.ColumnDefinitions>
-        <TextBox Style="{StaticResource TextBox.Base}"
-                 Padding="8,6"
-                 AutomationProperties.Name="Search clipboard history"
-                 Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged, Delay=250}" />
-        <TextBlock Grid.Column="1" Style="{StaticResource Text.Caption}" VerticalAlignment="Center"
-                   Margin="10,0,0,0" Text="{Binding EntryCountText}" />
-      </Grid>
-
-      <Grid Grid.Row="1" Margin="0,8,0,0">
-        <ListBox ItemsSource="{Binding Entries}"
-                 Background="Transparent"
-                 BorderThickness="0"
-                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                 AutomationProperties.Name="Clipboard entries">
-          <ListBox.ItemContainerStyle>
-            <Style TargetType="ListBoxItem">
-              <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-              <Setter Property="Template">
-                <Setter.Value>
-                  <ControlTemplate TargetType="ListBoxItem">
-                    <Border x:Name="Row" CornerRadius="{StaticResource Radius.Md}" Padding="8,6" Background="Transparent">
-                      <ContentPresenter />
-                    </Border>
-                    <ControlTemplate.Triggers>
-                      <Trigger Property="IsMouseOver" Value="True">
-                        <Setter TargetName="Row" Property="Background" Value="{StaticResource Brush.SurfaceSunken}" />
-                      </Trigger>
-                    </ControlTemplate.Triggers>
-                  </ControlTemplate>
-                </Setter.Value>
-              </Setter>
-            </Style>
-          </ListBox.ItemContainerStyle>
-          <ListBox.ItemTemplate>
-            <DataTemplate>
-              <Grid>
-                <Grid.ColumnDefinitions>
-                  <ColumnDefinition Width="*" />
-                  <ColumnDefinition Width="Auto" />
-                  <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-                <StackPanel>
-                  <TextBlock Style="{StaticResource Text.Body}" Text="{Binding Preview}" TextTrimming="CharacterEllipsis" />
-                  <TextBlock Style="{StaticResource Text.Caption}"
-                             Text="{Binding CapturedAt, StringFormat='{}{0:HH:mm} · {0:d MMM}', ConverterCulture=en-GB}" />
-                </StackPanel>
-                <Button Grid.Column="1"
-                        Style="{StaticResource Button.Secondary}"
-                        Padding="9,3"
-                        FontSize="{StaticResource FontSize.Caption}"
-                        Content="Copy"
-                        AutomationProperties.Name="Copy entry to clipboard"
-                        Command="{Binding DataContext.CopyEntryCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                        CommandParameter="{Binding}" />
-                <Button Grid.Column="2"
-                        Style="{StaticResource Button.Icon}"
-                        Width="26" Height="26"
-                        Margin="4,0,0,0"
-                        FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
-                        FontSize="11"
-                        Foreground="{StaticResource Brush.TextFaint}"
-                        Content="&#xE74D;"
-                        ToolTip="Delete entry"
-                        AutomationProperties.Name="Delete entry"
-                        Command="{Binding DataContext.DeleteEntryCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                        CommandParameter="{Binding}" />
-              </Grid>
-            </DataTemplate>
-          </ListBox.ItemTemplate>
-        </ListBox>
-
-        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center"
-                    Visibility="{Binding HasNoEntries, Converter={StaticResource BoolToVisibility}}">
-          <TextBlock HorizontalAlignment="Center">
-            <TextBlock.Style>
-              <Style BasedOn="{StaticResource Text.Body}" TargetType="TextBlock">
-                <Setter Property="Text" Value="Nothing captured yet" />
-                <Style.Triggers>
-                  <DataTrigger Binding="{Binding IsSearching}" Value="True">
-                    <Setter Property="Text" Value="No matching entries" />
-                  </DataTrigger>
-                </Style.Triggers>
-              </Style>
-            </TextBlock.Style>
-          </TextBlock>
-          <TextBlock Margin="0,4,0,0" TextAlignment="Center" MaxWidth="250" TextWrapping="Wrap">
-            <TextBlock.Style>
-              <Style BasedOn="{StaticResource Text.Caption}" TargetType="TextBlock">
-                <Setter Property="Text" Value="Turn on capture and copy some text; it will appear here." />
-                <Style.Triggers>
-                  <DataTrigger Binding="{Binding IsSearching}" Value="True">
-                    <Setter Property="Text" Value="Try a different search term." />
-                  </DataTrigger>
-                </Style.Triggers>
-              </Style>
-            </TextBlock.Style>
-          </TextBlock>
-        </StackPanel>
-      </Grid>
+      <Button Grid.Column="1"
+              Style="{StaticResource Button.Secondary}"
+              VerticalAlignment="Center"
+              Content="{Binding IsCollectionEnabled, Converter={StaticResource OnOffLabel}}"
+              AutomationProperties.Name="Toggle clipboard collection"
+              Command="{Binding ToggleCollectionCommand}" />
     </Grid>
 
-    <!-- Clear controls -->
-    <Border Grid.Row="3" Padding="0,8,0,0">
-      <Grid>
-        <Grid.ColumnDefinitions>
-          <ColumnDefinition Width="*" />
-          <ColumnDefinition Width="Auto" />
-          <ColumnDefinition Width="Auto" />
-        </Grid.ColumnDefinitions>
+    <!-- Filters -->
+    <Grid Grid.Row="1" Margin="0,0,0,8">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*" MinWidth="0" />
+        <ColumnDefinition Width="Auto" />
+      </Grid.ColumnDefinitions>
 
+      <Border Background="{StaticResource Brush.SurfaceRaised}"
+              BorderBrush="{StaticResource Brush.Border}"
+              BorderThickness="1"
+              CornerRadius="{StaticResource Radius.Md}">
+        <Grid>
+          <TextBlock Margin="30,0,8,0" VerticalAlignment="Center"
+                     Style="{StaticResource Text.Caption}"
+                     IsHitTestVisible="False"
+                     Text="Search history"
+                     TextTrimming="CharacterEllipsis"
+                     Visibility="{Binding SearchText, Converter={StaticResource StringNotEmpty}, ConverterParameter=invert, FallbackValue=Visible}" />
+          <TextBlock Margin="10,0,0,0" VerticalAlignment="Center"
+                     Style="{StaticResource Text.Glyph}" FontSize="12"
+                     Foreground="{StaticResource Brush.TextFaint}"
+                     IsHitTestVisible="False"
+                     Text="&#xE721;" />
+          <TextBox Style="{StaticResource TextBox.Base}"
+                   BorderThickness="0"
+                   Background="Transparent"
+                   Padding="30,7,8,7"
+                   AutomationProperties.Name="Search clipboard history"
+                   Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" />
+        </Grid>
+      </Border>
+
+      <Button Grid.Column="1"
+              Style="{StaticResource Button.Ghost}"
+              Margin="8,0,0,0"
+              FontSize="{StaticResource FontSize.Caption}"
+              Content="Clear all"
+              AutomationProperties.Name="Clear clipboard history"
+              Command="{Binding RequestClearAllCommand}" />
+    </Grid>
+
+    <!-- Entries -->
+    <Grid Grid.Row="2">
+      <ListBox ItemsSource="{Binding Entries}"
+               Background="Transparent"
+               BorderThickness="0"
+               ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+               AutomationProperties.Name="Clipboard entries">
+        <ListBox.ItemContainerStyle>
+          <Style TargetType="ListBoxItem">
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Margin" Value="0,2" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Template">
+              <Setter.Value>
+                <ControlTemplate TargetType="ListBoxItem">
+                  <Border x:Name="Row"
+                          CornerRadius="{StaticResource Radius.Md}"
+                          Background="{TemplateBinding Background}"
+                          BorderBrush="{StaticResource Brush.Border}"
+                          BorderThickness="1"
+                          Padding="10,8">
+                    <ContentPresenter />
+                  </Border>
+                  <ControlTemplate.Triggers>
+                    <Trigger Property="IsMouseOver" Value="True">
+                      <Setter TargetName="Row" Property="Background" Value="{StaticResource Brush.Hover}" />
+                    </Trigger>
+                  </ControlTemplate.Triggers>
+                </ControlTemplate>
+              </Setter.Value>
+            </Setter>
+          </Style>
+        </ListBox.ItemContainerStyle>
+        <ListBox.ItemTemplate>
+          <DataTemplate>
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" MinWidth="0" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+              </Grid.ColumnDefinitions>
+
+              <StackPanel>
+                <!-- Preview text wraps to at most three lines; it never widens the
+                     row, so long clipboard content cannot cause overflow. -->
+                <TextBlock Style="{StaticResource Text.Body}"
+                           MaxHeight="54"
+                           TextWrapping="Wrap"
+                           TextTrimming="CharacterEllipsis"
+                           Text="{Binding Content}" />
+                <TextBlock Style="{StaticResource Text.Caption}"
+                           Margin="0,3,0,0"
+                           Text="{Binding CapturedAt, StringFormat='Copied {0:t}'}" />
+              </StackPanel>
+
+              <Button Grid.Column="1"
+                      Style="{StaticResource Button.IconSmall}"
+                      Margin="6,0,4,0"
+                      VerticalAlignment="Center"
+                      ToolTip="Copy this entry again"
+                      AutomationProperties.Name="Copy entry"
+                      Command="{Binding DataContext.CopyEntryCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                      CommandParameter="{Binding}"
+                      Content="&#xE8C8;" />
+
+              <Button Grid.Column="2"
+                      Style="{StaticResource Button.IconSmall}"
+                      VerticalAlignment="Center"
+                      ToolTip="Delete this entry"
+                      AutomationProperties.Name="Delete entry"
+                      Command="{Binding DataContext.DeleteEntryCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                      CommandParameter="{Binding}"
+                      Content="&#xE74D;" />
+            </Grid>
+          </DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
+
+      <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center"
+                  Visibility="{Binding HasNoEntries, Converter={StaticResource BoolToVisibility}}">
+        <TextBlock Style="{StaticResource Text.EmptyTitle}" Text="History is empty" />
+        <TextBlock Style="{StaticResource Text.EmptyBody}"
+                   MaxWidth="320"
+                   TextWrapping="Wrap"
+                   Text="Turn on Collect to keep recent clipboard items on this machine." />
+      </StackPanel>
+    </Grid>
+
+    <!-- Footer -->
+    <Border Grid.Row="3"
+            Margin="0,10,0,0"
+            Padding="10,8"
+            CornerRadius="{StaticResource Radius.Md}"
+            Background="{StaticResource Brush.SurfaceSunken}">
+      <Grid>
         <TextBlock Style="{StaticResource Text.Caption}"
                    VerticalAlignment="Center"
-                   Text="{Binding RetentionLimit, StringFormat='Keeps the newest {0} entries'}" />
+                   Text="{Binding EntryCountText}"
+                   TextTrimming="CharacterEllipsis" />
 
-        <StackPanel Grid.Column="1" Orientation="Horizontal"
-                    Visibility="{Binding IsConfirmingClear, Converter={StaticResource InverseBoolToVisibility}}">
-          <Button Style="{StaticResource Button.Danger}"
-                  Padding="10,4"
-                  FontSize="{StaticResource FontSize.Caption}"
-                  Command="{Binding RequestClearAllCommand}"
-                  Content="Clear all" />
-        </StackPanel>
-
-        <StackPanel Grid.Column="1" Grid.ColumnSpan="2" Orientation="Horizontal"
+        <!-- Destructive action asks first, in place, instead of a modal dialog. -->
+        <StackPanel Orientation="Horizontal"
+                    HorizontalAlignment="Right"
                     Visibility="{Binding IsConfirmingClear, Converter={StaticResource BoolToVisibility}}">
-          <TextBlock Style="{StaticResource Text.Caption}" VerticalAlignment="Center" Margin="0,0,8,0"
-                     Foreground="{StaticResource Brush.Danger}" Text="Delete every entry?" />
-          <Button Style="{StaticResource Button.Ghost}" FontSize="{StaticResource FontSize.Caption}"
-                  Command="{Binding CancelClearCommand}" Content="Cancel" />
-          <Button Style="{StaticResource Button.Danger}" FontSize="{StaticResource FontSize.Caption}"
-                  Margin="4,0,0,0" Command="{Binding ConfirmClearAllCommand}" Content="Delete" />
+          <TextBlock Style="{StaticResource Text.Caption}"
+                     VerticalAlignment="Center"
+                     Margin="0,0,8,0"
+                     Text="Delete everything?" />
+          <Button Style="{StaticResource Button.Danger}"
+                  FontSize="{StaticResource FontSize.Caption}"
+                  Padding="8,2"
+                  MinHeight="22"
+                  Content="Delete"
+                  AutomationProperties.Name="Confirm clearing the clipboard history"
+                  Command="{Binding ConfirmClearAllCommand}" />
+          <Button Style="{StaticResource Button.Ghost}"
+                  Margin="4,0,0,0"
+                  FontSize="{StaticResource FontSize.Caption}"
+                  Padding="8,2"
+                  MinHeight="22"
+                  Content="Cancel"
+                  AutomationProperties.Name="Cancel clearing the clipboard history"
+                  Command="{Binding CancelClearCommand}" />
         </StackPanel>
       </Grid>
     </Border>

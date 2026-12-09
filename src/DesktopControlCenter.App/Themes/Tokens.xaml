@@ -34,11 +34,30 @@
   <sys:Double x:Key="FontSize.Subtitle">16</sys:Double>
   <sys:Double x:Key="FontSize.Title">20</sys:Double>
   <sys:Double x:Key="FontSize.Display">28</sys:Double>
+  <sys:Double x:Key="FontSize.Metric">26</sys:Double>
+  <sys:Double x:Key="FontSize.MetricCompact">22</sys:Double>
 
   <!-- Elevation -->
   <DropShadowEffect x:Key="Effect.ShadowSm" BlurRadius="12" ShadowDepth="2" Direction="270" Opacity="0.14" Color="#000000" />
   <DropShadowEffect x:Key="Effect.ShadowMd" BlurRadius="28" ShadowDepth="6" Direction="270" Opacity="0.20" Color="#000000" />
   <DropShadowEffect x:Key="Effect.ShadowLg" BlurRadius="44" ShadowDepth="10" Direction="270" Opacity="0.28" Color="#000000" />
+
+  <!-- Component dimensions. These keep every screen's rhythm identical and are
+       what the layout tests assert against. -->
+  <sys:Double x:Key="Size.NavBar">64</sys:Double>
+  <sys:Double x:Key="Size.NavItem">52</sys:Double>
+  <sys:Double x:Key="Size.Header">56</sys:Double>
+  <sys:Double x:Key="Size.ControlMin">32</sys:Double>
+  <sys:Double x:Key="Size.CardMin">96</sys:Double>
+  <sys:Double x:Key="Size.IconBox">30</sys:Double>
+
+  <!-- Responsive padding. Views bind these through the layout state so a compact
+       panel is tighter without each screen inventing its own numbers. -->
+  <Thickness x:Key="Padding.Page.Wide">20,18</Thickness>
+  <Thickness x:Key="Padding.Page.Medium">16,14</Thickness>
+  <Thickness x:Key="Padding.Page.Compact">12,10</Thickness>
+  <Thickness x:Key="Padding.Card.Wide">16</Thickness>
+  <Thickness x:Key="Padding.Card.Compact">12</Thickness>
 
   <!-- Motion -->
   <Duration x:Key="Motion.Fast">0:0:0.14</Duration>

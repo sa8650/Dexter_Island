@@ -64,6 +64,7 @@ public sealed class CompositionTests
         services.AddSingleton(Substitute.For<INotificationService>());
 
         services.AddSingleton<OverviewViewModel>();
+        services.AddSingleton<SystemViewModel>();
         services.AddSingleton<LauncherViewModel>();
         services.AddSingleton<NotesViewModel>();
         services.AddSingleton<TasksViewModel>();
@@ -122,33 +123,83 @@ public sealed class CompositionTests
     }
 
     [Fact]
-    public void ShellViewModel_StartsWithOverviewDestination()
+    public void ShellViewModel_StartsWithHomeModuleCollapsed()
     {
         using ServiceProvider provider = BuildProvider();
         ShellViewModel shell = provider.GetRequiredService<ShellViewModel>();
 
-        Assert.Equal(ShellDestination.Overview, shell.CurrentDestination);
+        Assert.Equal(ShellModule.Home, shell.CurrentModule);
         Assert.True(shell.IsCollapsed);
-        Assert.Equal(7, shell.Navigation.Count);
+        Assert.True(shell.IsHomeSelected);
+        Assert.IsType<OverviewViewModel>(shell.ActiveViewModel);
     }
 
     [Fact]
-    public async Task ShellViewModel_NavigationSwitchesDestination()
+    public void ShellViewModel_BuildsTheDefaultModuleStrip()
     {
         using ServiceProvider provider = BuildProvider();
         ShellViewModel shell = provider.GetRequiredService<ShellViewModel>();
 
-        await shell.NavigateAsync(ShellDestination.Notes);
+        // Four primary modules plus Settings, in the documented order.
+        Assert.Equal(
+            [ShellModule.Home, ShellModule.System, ShellModule.Productivity, ShellModule.Launcher, ShellModule.Settings],
+            shell.Navigation.Select(entry => entry.Module));
 
-        Assert.Equal(ShellDestination.Notes, shell.CurrentDestination);
-        Assert.True(shell.IsExpanded);
-        Assert.True(shell.IsNotesSelected);
-        Assert.False(shell.IsOverviewSelected);
-        Assert.IsType<NotesViewModel>(shell.ActiveViewModel);
+        Assert.All(shell.Navigation, entry =>
+        {
+            Assert.False(string.IsNullOrWhiteSpace(entry.Label));
+            Assert.False(string.IsNullOrWhiteSpace(entry.Glyph));
+        });
     }
 
     [Fact]
-    public async Task ShellViewModel_CollapseReturnsToPill()
+    public async Task ShellViewModel_NavigatingToProductivityShowsAClipboardFirst()
+    {
+        using ServiceProvider provider = BuildProvider();
+        ShellViewModel shell = provider.GetRequiredService<ShellViewModel>();
+
+        await shell.NavigateAsync(ShellModule.Productivity);
+
+        Assert.Equal(ShellModule.Productivity, shell.CurrentModule);
+        Assert.True(shell.IsExpanded);
+        Assert.True(shell.IsProductivitySelected);
+        Assert.False(shell.IsHomeSelected);
+        Assert.IsType<ClipboardViewModel>(shell.ActiveViewModel);
+    }
+
+    [Fact]
+    public async Task ShellViewModel_ProductivitySectionsSwitchTheActiveView()
+    {
+        using ServiceProvider provider = BuildProvider();
+        ShellViewModel shell = provider.GetRequiredService<ShellViewModel>();
+
+        await shell.NavigateAsync(ShellModule.Productivity);
+        await shell.SelectProductivitySectionAsync(ProductivitySection.Notes);
+        Assert.IsType<NotesViewModel>(shell.ActiveViewModel);
+        Assert.True(shell.IsNotesSectionSelected);
+
+        await shell.SelectProductivitySectionAsync(ProductivitySection.Tasks);
+        Assert.IsType<TasksViewModel>(shell.ActiveViewModel);
+        Assert.True(shell.IsTasksSectionSelected);
+
+        await shell.SelectProductivitySectionAsync(ProductivitySection.Clipboard);
+        Assert.IsType<ClipboardViewModel>(shell.ActiveViewModel);
+    }
+
+    [Fact]
+    public async Task ShellViewModel_NavigationMarksTheActiveEntryOnly()
+    {
+        using ServiceProvider provider = BuildProvider();
+        ShellViewModel shell = provider.GetRequiredService<ShellViewModel>();
+
+        await shell.NavigateAsync(ShellModule.System);
+
+        Assert.Single(shell.Navigation, entry => entry.IsSelected);
+        Assert.Equal(ShellModule.System, shell.Navigation.Single(entry => entry.IsSelected).Module);
+    }
+
+    [Fact]
+    public async Task ShellViewModel_CollapseReturnsToTheNotch()
     {
         using ServiceProvider provider = BuildProvider();
         ShellViewModel shell = provider.GetRequiredService<ShellViewModel>();
@@ -158,6 +209,33 @@ public sealed class CompositionTests
 
         shell.Collapse();
         Assert.True(shell.IsCollapsed);
+    }
+
+    [Fact]
+    public async Task ShellViewModel_ASingleModuleSystemAndHomeAreReachable()
+    {
+        using ServiceProvider provider = BuildProvider();
+        ShellViewModel shell = provider.GetRequiredService<ShellViewModel>();
+
+        await shell.NavigateAsync(ShellModule.System);
+        Assert.IsType<SystemViewModel>(shell.ActiveViewModel);
+
+        await shell.NavigateAsync(ShellModule.Home);
+        Assert.IsType<OverviewViewModel>(shell.ActiveViewModel);
+    }
+
+    [Fact]
+    public void ShellViewModel_SystemDashboardSharesTheDashboardSource()
+    {
+        using ServiceProvider provider = BuildProvider();
+        SystemViewModel system = provider.GetRequiredService<SystemViewModel>();
+        OverviewViewModel overview = provider.GetRequiredService<OverviewViewModel>();
+
+        // One poller, two screens: the values must be identical, never sampled
+        // twice and never allowed to disagree.
+        Assert.Equal(overview.CpuText, system.CpuText);
+        Assert.Equal(overview.MemoryText, system.MemoryText);
+        Assert.Same(overview.Disks, system.Disks);
     }
 
     [Fact]

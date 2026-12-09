@@ -14,6 +14,11 @@ namespace DesktopControlCenter.App.Tests;
 /// real property. Both fail silently at runtime — a missing brush renders
 /// invisible content and a wrong binding path renders nothing at all. These tests
 /// turn those failures into build errors.
+///
+/// A key may be defined in one of four places: the theme dictionaries, App.xaml,
+/// or the referencing file's own <c>Resources</c>. The last is checked separately
+/// because a view is allowed to own a private style (the card and row styles in
+/// Settings, for instance) without publishing it to the whole application.
 /// </remarks>
 public sealed partial class XamlBindingTests
 {
@@ -25,9 +30,22 @@ public sealed partial class XamlBindingTests
         HashSet<string> defined = CollectDefinedKeys();
 
         List<string> missing = [];
+        Dictionary<string, HashSet<string>> local = new(StringComparer.Ordinal);
+
         foreach ((string file, string key) in CollectReferencedKeys())
         {
-            if (!defined.Contains(key))
+            if (defined.Contains(key))
+            {
+                continue;
+            }
+
+            if (!local.TryGetValue(file, out HashSet<string>? keys))
+            {
+                keys = LocalKeys(file);
+                local[file] = keys;
+            }
+
+            if (!keys.Contains(key))
             {
                 missing.Add($"{Path.GetFileName(file)} -> {key}");
             }
@@ -141,8 +159,25 @@ public sealed partial class XamlBindingTests
             }
         }
 
-        // Style keys are also exposed as implicit types in Controls.xaml; those are
-        // addressed by TargetType, never by key, so nothing extra to collect.
+        return keys;
+    }
+
+    /// <summary>Keys defined inside a specific file's own resource section.</summary>
+    /// <param name="file">XAML file to inspect.</param>
+    private static HashSet<string> LocalKeys(string file)
+    {
+        HashSet<string> keys = new(StringComparer.Ordinal);
+        XDocument document = XDocument.Load(file);
+
+        foreach (XElement element in document.Descendants())
+        {
+            XAttribute? key = element.Attribute(XName.Get("Key", "http://schemas.microsoft.com/winfx/2006/xaml"));
+            if (key is not null)
+            {
+                keys.Add(key.Value);
+            }
+        }
+
         return keys;
     }
 

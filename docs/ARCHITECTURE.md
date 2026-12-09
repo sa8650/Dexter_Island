@@ -37,20 +37,35 @@ WPF executable.
 
 ### Presentation (`App`)
 
-- **`MainWindow`** owns the two visual states: a collapsed pill (440 × 76) and the
-  expanded panel. It animates between them with a `CubicEase`, positions itself
-  from `IWindowPlacementService` (DPI-aware, clamped to the visible work area of
-  whichever monitor the pointer is on), and hides to the tray rather than exiting
-  when closed.
+- **`MainWindow`** owns the two visual states: a collapsed notch (420 × 44, black
+  in every theme) and the expanded panel. It animates between them with a
+  `CubicEase`, positions itself from `IWindowPlacementService` (DPI-aware, clamped
+  to the visible work area of whichever monitor the pointer is on), and hides to
+  the tray rather than exiting when closed.
+- **Layout is size-driven, not window-driven.** `MainWindow` forwards the real
+  `PanelHost.SizeChanged` to `LayoutState.Update(width)`, which resolves
+  `Breakpoint` and `IsCompact`/`IsMedium`/`IsWide`. Every responsive decision in the
+  XAML and model triggers on those properties, so a single breakpoint model governs
+  all screens. The earlier design read a serialized window size, which was only
+  correct after a manual resize and left the compact layout disengaged.
 - **`ShellViewModel`** owns navigation (`ShellDestination` enum), the expand and
   collapse state machine, and the status line. It raises events
   (`ExpandRequested`, `CollapseRequested`, `HideRequested`, `ExitRequested`,
   `ThemeChanged`) instead of touching the window directly, which keeps it testable.
-- **Destination view models** (`OverviewViewModel`, `LauncherViewModel`,
-  `NotesViewModel`, `TasksViewModel`, `ClipboardViewModel`, `ToolsViewModel`,
-  `SettingsViewModel`) each own one screen. They inherit `ViewModelBase`, which
+- **`LayoutState`** (`ViewModels/LayoutState.cs`) derives the breakpoint and column
+  count; it holds no dependency on WPF, so its arithmetic is unit tested directly.
+- **Destination view models** (`OverviewViewModel`, `SystemViewModel`,
+  `LauncherViewModel`, `NotesViewModel`, `TasksViewModel`, `ClipboardViewModel`,
+  `ToolsViewModel`, `SettingsViewModel`) each own one screen. They inherit `ViewModelBase`, which
   provides `IsBusy`, `ErrorMessage`, `ReportStatus` and a guarded async runner so no
   view model can raise an unobserved task exception.
+- **The design system** is data, not markup scattered per view. `Themes/Tokens.xaml`
+  holds spacing, radius, control sizes, typography and effects;
+  `Themes/Components/{Typography,Cards,Navigation}.xaml` hold the styles that consume
+  them; `Themes/Colors.{PureBlack,EmberDark,Vivid,Silver}.xaml` each define the same
+  26 `Brush.*` keys. `App.xaml` merges the token dictionary, the selected colour
+  dictionary and the components, so a view can only reference what actually exists,
+  and a test asserts the four colour dictionaries stay key-identical.
 - **Views** are `UserControl`s that bind only to view-model properties. Focus and
   keyboard behaviour live in code-behind, because that is what WPF input requires;
   they never contain business logic.

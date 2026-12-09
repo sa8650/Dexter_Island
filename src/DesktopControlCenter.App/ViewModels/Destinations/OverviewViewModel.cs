@@ -85,6 +85,9 @@ public sealed partial class OverviewViewModel : ViewModels.ViewModelBase
     /// <summary>Storage volumes.</summary>
     public ObservableCollection<DiskRowViewModel> Disks { get; } = [];
 
+    /// <summary>Most recent raw snapshot, or null before the first sample.</summary>
+    public SystemMetrics? LatestMetrics { get; private set; }
+
     /// <summary>Formatted CPU usage.</summary>
     public string CpuText
     {
@@ -323,6 +326,12 @@ public sealed partial class OverviewViewModel : ViewModels.ViewModelBase
     private void Apply(SystemMetrics metrics)
     {
         ArgumentNullException.ThrowIfNull(metrics);
+
+        // Exposed so the Home dashboard can render the same live snapshot without
+        // duplicating any parsing. This is the only place metrics are formatted
+        // into display strings.
+        LatestMetrics = metrics;
+        OnPropertyChanged(nameof(LatestMetrics));
 
         CpuText = metrics.CpuUsagePercent is null ? "—" : $"{metrics.CpuUsagePercent.Value:0}%";
         CpuRatio = metrics.CpuUsagePercent is null ? 0 : metrics.CpuUsagePercent.Value / 100.0;

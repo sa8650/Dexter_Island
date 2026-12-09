@@ -1,7 +1,16 @@
 version: 2
 
-# Automated dependency updates. Grouped so a routine patch bump produces one
-# pull request rather than a dozen, which keeps CI time predictable.
+# Automated dependency updates.
+#
+# Both ecosystems use a single catch-all group so a routine week produces at most
+# one NuGet pull request and one Actions pull request, not a dozen. That keeps CI
+# time predictable and keeps dependency review in one place.
+#
+# Major versions are deliberately NOT grouped away: a major bump still arrives in
+# the group, so the group's check run is where an incompatibility surfaces. The
+# .NET 10 target framework is a hard constraint — a package that requires a newer
+# framework is held back (see docs/DEPENDENCIES.md) rather than accommodated by
+# moving the framework.
 
 updates:
   - package-ecosystem: nuget
@@ -11,34 +20,15 @@ updates:
       day: monday
       time: '06:00'
       timezone: Etc/UTC
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 3
     commit-message:
       prefix: 'chore(deps)'
     labels:
       - dependencies
     groups:
-      microsoft-extensions:
-        patterns:
-          - 'Microsoft.Extensions.*'
-      testing:
-        patterns:
-          - 'xunit*'
-          - 'Microsoft.NET.Test.Sdk'
-          - 'NSubstitute'
-          - 'coverlet*'
-      serilog:
-        patterns:
-          - 'Serilog*'
-      other:
+      nuget-all:
         patterns:
           - '*'
-        exclude-patterns:
-          - 'Microsoft.Extensions.*'
-          - 'xunit*'
-          - 'Microsoft.NET.Test.Sdk'
-          - 'NSubstitute'
-          - 'coverlet*'
-          - 'Serilog*'
 
   - package-ecosystem: github-actions
     directory: /
@@ -47,9 +37,13 @@ updates:
       day: monday
       time: '06:00'
       timezone: Etc/UTC
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 2
     commit-message:
       prefix: 'chore(ci)'
     labels:
       - dependencies
       - ci
+    groups:
+      actions-all:
+        patterns:
+          - '*'
